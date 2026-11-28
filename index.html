@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="정시당 시계방">
+<meta name="theme-color" content="#0f0b08">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>정시당 시계방 — 멈춘 시간의 열쇠</title>
+<style>
+@font-face{font-family:"JSDPen";src:url(assets/pen.woff) format("woff");font-display:swap}
+:root{--cw:150px;--bg:#1b1510;--paper:#f3e8d2;--ink:#2b2118;--gold:#d8b46a;
+--red:#b8322a;--blue:#2c66ad;--green:#2c8a55;--yellow:#d29e12;--gray:#77706a;
+--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);
+--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px);
+--hud:calc(52px + var(--safe-t));--bar:calc(58px + var(--safe-b));
+--app-h:100dvh;font-family:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR","Noto Sans KR",sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{margin:0;width:100%;height:100%;height:var(--app-h,100dvh);background:var(--bg);color:#f4ead8;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;touch-action:none;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none}
+button,input,.txt,.letter,.pen,.story,.hintbox,.mmain{ -webkit-user-select:text;user-select:text}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+.pen{font-family:"JSDPen","Nanum Pen Script","Gaegu",cursive}
+#hud{position:fixed;left:0;right:0;top:0;height:var(--hud);display:flex;align-items:center;gap:8px;padding:var(--safe-t) calc(10px + var(--safe-r)) 0 calc(10px + var(--safe-l));background:linear-gradient(#0f0b08,#0f0b08e0);border-bottom:1px solid #3a2e22;z-index:20}
+#hud .brand{font-weight:800;letter-spacing:.5px;color:var(--gold);font-size:15px;white-space:nowrap}
+#hud .sp{flex:1}
+#timer{font-variant-numeric:tabular-nums;font-weight:800;font-size:20px;padding:4px 12px;border-radius:20px;background:#2a2017;border:1px solid #4a3a2a;min-width:92px;text-align:center}
+#timer.low{color:#ff7a6a;border-color:#8a3a30}
+#timer.over{color:#ffd27a}
+.hb{display:flex;align-items:center;gap:6px;background:#2a2017;border:1px solid #4a3a2a;border-radius:10px;padding:7px 11px;font-size:14px;font-weight:700;white-space:nowrap;min-height:38px}
+.hb:hover{background:#3a2c1f}
+.hb .ic{font-size:15px;line-height:1}
+.hb .cnt{background:#4a3a2a;border-radius:8px;padding:0 6px;font-size:12px}
+.hb.flash{animation:flash 1s 2}
+@keyframes flash{50%{background:#7a5a2a;border-color:var(--gold)}}
+#table{position:fixed;left:var(--safe-l);right:var(--safe-r);top:var(--hud);bottom:var(--bar);overflow:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;background:radial-gradient(ellipse at 50% 30%,#3b5a3f 0%,#24382a 60%,#18261c 100%)}
+#felt{position:relative;min-height:100%}
+#felt::before{content:"";position:absolute;inset:0;background-image:repeating-linear-gradient(45deg,#ffffff05 0 2px,transparent 2px 6px);pointer-events:none}
+.card{position:absolute;width:var(--cw);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;transition:box-shadow .2s,transform .15s}
+.card.drag{cursor:grabbing;z-index:50;transform:scale(1.06) rotate(-2deg);transition:none}
+.card.target .cf{outline:4px solid #ffe08a;outline-offset:2px}
+.card.newc .cf{animation:glow 1.6s infinite}
+@keyframes glow{50%{box-shadow:0 0 0 4px #ffe08acc,0 0 24px #ffe08a}}
+.card.enter{animation:enter .45s ease-out}
+@keyframes enter{from{transform:translateY(-40px) scale(.7) rotate(8deg);opacity:0}}
+.cf{position:relative;border-radius:10px;background:var(--paper);color:var(--ink);overflow:hidden;box-shadow:0 6px 16px #0008;border:3px solid var(--c,#777)}
+.cf .art{position:relative;aspect-ratio:3/4;overflow:hidden;container-type:inline-size;background:#222}
+.cf .art>img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
+.cf .num{position:absolute;left:6px;top:6px;min-width:30px;height:30px;padding:0 6px;border-radius:16px;background:var(--c);color:#fff;font-weight:900;font-size:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px #0009;border:2px solid #fff;z-index:3}
+.cf .ttl{font-weight:800;font-size:13px;padding:5px 7px 6px;line-height:1.25;background:var(--paper);border-top:3px solid var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-red{--c:var(--red)}.c-blue{--c:var(--blue)}.c-green{--c:var(--green)}.c-yellow{--c:var(--yellow)}.c-gray{--c:var(--gray)}
+.cf.full .ttl{font-size:18px;white-space:normal;padding:9px 12px}
+.cf.full .num{min-width:42px;height:42px;font-size:22px;border-radius:22px;left:10px;top:10px}
+.cf .txt{padding:2px 12px 10px;font-size:15px;line-height:1.6;white-space:pre-line}
+.cf .tut{margin:0 10px 12px;padding:9px 11px;border-radius:8px;background:#fff6d8;border:2px dashed #c9a24a;font-size:13.5px;line-height:1.55;color:#5a4316}
+.cf .tut b{color:#8a5a00}
+.chip{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;padding:0;border:0;background:none;z-index:2}
+.chip b{position:relative;display:flex;align-items:center;justify-content:center;width:7.4cqw;height:7.4cqw;min-width:18px;min-height:18px;border-radius:50%;background:#f7e7c0;color:#3a2a10;border:.6cqw solid #5a3e1a;font-size:max(9px,3.6cqw);font-weight:900;box-shadow:0 1px 4px #000c}
+.chip span{display:none}
+.full .chip b{width:max(36px,9cqw);height:max(36px,9cqw);font-size:max(15px,4.2cqw);border-width:2px;animation:pulse 2s infinite}
+.full .chip span{display:block;background:#000b;color:#fff;font-size:12px;font-weight:700;padding:2px 6px;border-radius:6px;white-space:nowrap}
+.full .chip.done b{animation:none;background:#cfc6b0;opacity:.85}
+.full .chip.done b::after{content:"✓";position:absolute;right:-6px;top:-6px;font-size:12px;color:#1a7a3a;background:#fff;border-radius:50%;width:16px;height:16px;display:flex;align-items:center;justify-content:center}
+@keyframes pulse{50%{box-shadow:0 0 0 6px #f7e7c055,0 1px 4px #000c}}
+button.chip{cursor:pointer}
+.ov-el{position:absolute;pointer-events:none}
+.hid{position:absolute;pointer-events:none;font-family:Georgia,"Nanum Myeongjo",serif;font-weight:700;transform:translate(-50%,-50%)}
+.paperart{position:absolute;inset:0;background:#efe2c4 repeating-linear-gradient(#efe2c4 0 7.6cqw,#d9c8a5 7.6cqw 7.9cqw);padding:9cqw 6cqw;color:#2d2212}
+#thought{position:fixed;left:0;right:0;bottom:0;height:var(--bar);display:flex;align-items:center;gap:10px;padding:6px calc(14px + var(--safe-r)) calc(6px + var(--safe-b)) calc(14px + var(--safe-l));background:linear-gradient(#0f0b08d0,#0f0b08);border-top:1px solid #3a2e22;z-index:20}
+#thought .who{flex:none;font-size:12px;color:var(--gold);font-weight:800;border:1px solid #5a4a30;border-radius:8px;padding:3px 7px}
+#thought .t{font-size:15px;line-height:1.35;color:#f1e4c8;font-style:italic;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#thought.pop .t{animation:tpop .6s}
+@keyframes tpop{from{opacity:0;transform:translateY(6px)}}
+.ov{position:fixed;inset:0;background:#000b;z-index:100;display:flex;align-items:center;justify-content:center;padding:max(14px,var(--safe-t)) max(14px,var(--safe-r)) max(14px,var(--safe-b)) max(14px,var(--safe-l));animation:fade .15s;touch-action:none}
+.mmain,.ref .rb{touch-action:pan-y;-webkit-overflow-scrolling:touch}
+@keyframes fade{from{opacity:0}}
+.sheet{position:relative;background:#241b13;border:1px solid #5a4630;border-radius:14px;box-shadow:0 20px 60px #000c;display:flex;flex-direction:column;max-height:100%;width:min(1100px,100%);overflow:hidden}
+.sheet.narrow{width:min(560px,100%)}
+.mh{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #4a3a28;background:#1c150f}
+.mh .mt{font-weight:800;font-size:16px;flex:1;color:#f3dfb4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xb{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:44px;height:40px;border-radius:10px;border:1px solid #6a5238;background:#3a2c1f;font-size:15px;font-weight:800;padding:0 12px;white-space:nowrap}
+.xb:hover{background:#4a3828}
+.refbtn{display:none}
+.mb{display:flex;min-height:0;flex:1}
+.mmain{flex:1;min-width:0;overflow:auto;padding:14px}
+.ref{width:330px;flex:none;border-left:1px solid #4a3a28;background:#1d1610;display:flex;flex-direction:column;min-height:0}
+.ref .tabs{display:flex;border-bottom:1px solid #4a3a28}
+.ref .tabs button{flex:1;padding:10px 4px;background:none;border:0;border-bottom:3px solid transparent;font-weight:700;font-size:14px;color:#cbb894;min-height:42px}
+.ref .tabs button.on{border-color:var(--gold);color:#fff}
+.ref .rb{flex:1;overflow:auto;padding:10px}
+.ref .tabs button.back{display:none}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.tb{padding:0;border:0;background:none;text-align:left}
+.thumbs .tb .cf{border-width:2px}.thumbs .tb .cf .num{min-width:22px;height:22px;font-size:12px;left:3px;top:3px;border-width:1px}
+.thumbs .tb .cf .ttl{font-size:11px;padding:3px 5px}
+.prevbox .cf{max-width:300px;margin:8px auto}
+.notes{list-style:none;padding:0;margin:0}
+.notes li{background:#f1e5c9;color:#2b2118;border-radius:8px;padding:9px 11px;margin-bottom:8px;font-size:14.5px;line-height:1.5}
+.notes li small{display:block;color:#8a6a3a;font-weight:700;font-size:11.5px;margin-bottom:2px}
+.notes .empty{background:none;color:#a89474;font-style:italic}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 16px;border-radius:11px;border:1px solid #7a6040;background:#4a3624;font-weight:800;font-size:15px;min-height:46px}
+.btn:hover{background:#5a442e}
+.btn.pri{background:#b98a2e;border-color:#e0b860;color:#1d140a}
+.btn.pri:hover{background:#cc9c3c}
+.btn.g{background:#2c6a48;border-color:#4c9a6a}
+.btn.y{background:#9a7410;border-color:#d4a632;color:#fff}
+.zoomwrap{display:flex;gap:16px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+.zc{width:max(260px,min(400px,100%,calc((100vh - 250px)*.75)))}
+@media (max-width:560px){.zc{width:100%}}
+.zact{display:flex;flex-direction:column;gap:9px;min-width:210px;max-width:300px;flex:1}
+.banner{background:#f3dfb4;color:#2a1e10;border-radius:10px;padding:10px 12px;font-weight:800;text-align:center;margin-bottom:10px}
+.hintbox{background:#2f2418;border:1px solid #6a5238;border-radius:10px;padding:10px 12px;font-size:14.5px;line-height:1.55}
+.hintbox p{margin:0 0 8px}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-top:8px}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;max-width:300px;margin:12px auto}
+.kp button{height:58px;border-radius:12px;border:1px solid #7a6040;background:#3a2c1f;font-size:22px;font-weight:800}
+.kp button:active{background:#5a442e}
+.slots{display:flex;gap:10px;justify-content:center;margin:10px 0}
+.slots div{width:52px;height:64px;border-radius:10px;background:#f3e8d2;color:#2b2118;font-size:34px;font-weight:900;display:flex;align-items:center;justify-content:center;border:3px solid #a8884a}
+.slots div.cur{border-color:#ffd56a;box-shadow:0 0 0 3px #ffd56a55}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.msg{min-height:24px;text-align:center;font-weight:700;margin:6px 0;color:#ffd9a0}
+.lockimg{display:block;width:100%;max-width:150px;aspect-ratio:3/4;object-fit:cover;border-radius:10px;margin:0 auto}
+.clockm{display:flex;flex-direction:column;align-items:center;gap:10px}
+.clockm svg{width:min(290px,78vw);height:auto;touch-action:none;user-select:none}
+.ctl{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;width:min(340px,100%)}
+.ctl .grp{display:flex;align-items:center;justify-content:space-between;gap:6px;background:#2f2418;border-radius:10px;padding:6px}
+.ctl .grp span{font-weight:700;font-size:13.5px;white-space:nowrap}
+.ctl .grp button{flex:none;width:44px;height:44px;border-radius:10px;border:1px solid #7a6040;background:#4a3624;font-size:20px;font-weight:900}
+.readout{font-size:15px;color:#e8d6b0}
+.tape{display:flex;flex-direction:column;gap:12px;align-items:center}
+.deck{width:min(440px,100%);background:linear-gradient(#3a3a3a,#1e1e1e);border-radius:14px;padding:14px;border:2px solid #555}
+.screen{position:relative;background:#0e0e0c;border-radius:10px;min-height:150px;padding:12px 12px 12px 98px;display:flex;align-items:center;border:1px solid #444}
+.screen img{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:76px;height:100px;object-fit:cover;border-radius:8px;opacity:.25;transition:opacity .4s}
+.screen.on img{opacity:1}
+.screen .sub{font-size:16px;line-height:1.55;color:#f4ead8;min-height:48px}
+.screen .sub.slow{letter-spacing:7px;color:#9a9a8a;font-size:15px}
+.screen .sub.fast{letter-spacing:-2px;color:#c9e7ff;font-size:13px;word-break:break-all}
+.reels{display:flex;justify-content:center;gap:60px;margin:10px 0}
+.reels i{width:44px;height:44px;border-radius:50%;border:6px dashed #bbb;display:block}
+.reels.spin i{animation:spin 1s linear infinite}
+.reels.spin.s0 i{animation-duration:3s}.reels.spin.s2 i{animation-duration:.3s}
+@keyframes spin{to{transform:rotate(360deg)}}
+.knob{display:flex;gap:6px;justify-content:center}
+.knob button{padding:9px 14px;border-radius:10px;border:1px solid #777;background:#2a2a2a;font-weight:800;min-height:44px}
+.knob button.on{background:#d8b46a;color:#111;border-color:#ffe2a0}
+.deckbtns{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.lens{position:absolute;width:44cqw;height:44cqw;border-radius:50%;border:2.2cqw solid #1a1a1a;box-shadow:0 0 0 .8cqw #555,0 8px 24px #000c;overflow:hidden;z-index:5;cursor:grab;touch-action:none;transform:translate(-50%,-50%);background:#000}
+.lens .lin{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
+.lens::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff4,transparent 40%);pointer-events:none}
+.lenstip{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);background:#000b;color:#fff;font-size:12px;padding:3px 8px;border-radius:6px;white-space:nowrap;z-index:6;pointer-events:none}
+.engr{position:absolute;transform:translate(-50%,-50%);text-align:center;font-family:Georgia,"Nanum Myeongjo",serif;font-weight:700;line-height:1.25;pointer-events:none;white-space:nowrap}
+#title{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);background:#000 url(assets/interior.jpg) center/cover;touch-action:manipulation}
+#title::before{content:"";position:absolute;inset:0;background:linear-gradient(#000a,#000d);backdrop-filter:blur(3px)}
+.tbox{position:relative;text-align:center;padding:20px;max-width:560px}
+.tbox .por{width:150px;height:200px;object-fit:cover;border-radius:12px;border:4px solid #f3e8d2;box-shadow:0 10px 30px #000;transform:rotate(-3deg)}
+.tbox h1{font-size:clamp(32px,7vw,52px);margin:16px 0 4px;color:#f3dfb4;letter-spacing:2px}
+.tbox h2{font-size:clamp(15px,3.6vw,19px);margin:0 0 18px;font-weight:600;color:#d8c49a}
+.tbox p{color:#cdbb98;font-size:14px;line-height:1.6}
+.tbox .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.story{max-width:640px;margin:0 auto;line-height:1.75;font-size:16px}
+.letter{background:var(--paper);color:var(--ink);border-radius:6px;padding:16px 20px;margin:12px 0;font-size:24px;line-height:1.4;box-shadow:0 6px 20px #0008;transform:rotate(-.6deg)}
+.story .por2{float:right;width:110px;height:146px;object-fit:cover;border-radius:8px;margin:0 0 8px 12px;border:3px solid #f3e8d2}
+.toast{position:fixed;left:50%;top:calc(var(--hud) + 10px);transform:translateX(-50%);background:#f3dfb4;color:#2a1e10;padding:10px 16px;border-radius:12px;font-weight:800;z-index:300;box-shadow:0 8px 20px #0009;animation:fade .2s;max-width:92vw;text-align:center;pointer-events:none}
+.pen-big{font-size:42px;font-weight:900;color:#c0392b;text-align:center;margin:6px 0}
+.endimg{width:100%;max-width:320px;border-radius:12px;display:block;margin:0 auto 12px;box-shadow:0 10px 30px #000}
+.stars{font-size:34px;color:#ffd56a;text-align:center;letter-spacing:6px}
+.stat{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;font-weight:700;color:#e8d6b0;margin:8px 0 14px}
+.dong{font-size:46px;font-weight:900;text-align:center;color:#ffe2a0;min-height:60px}
+.menu{display:flex;flex-direction:column;gap:10px;max-width:340px;margin:0 auto}
+@media (max-width:1000px) and (min-width:700px){.ref{width:270px}.zact{min-width:180px}}
+@media (max-width:699px){
+ .ref{display:none;position:absolute;inset:0;width:auto;z-index:10;border-left:0}
+ .sheet.refopen .ref{display:flex}
+ .ref .tabs button.back{display:inline-flex;flex:none}
+ .refbtn{display:inline-flex}
+}
+@media (max-width:560px){
+ :root{--hud:calc(50px + var(--safe-t));--bar:calc(62px + var(--safe-b))}
+ #hud{gap:5px;padding:var(--safe-t) calc(6px + var(--safe-r)) 0 calc(6px + var(--safe-l))}
+ #hud .brand{display:none}
+ #timer{font-size:17px;min-width:70px;padding:4px 6px}
+ .hb{padding:6px 7px;font-size:12.5px;gap:4px}
+ .hb .lbl{display:none}
+ .ov{padding:0}
+ .sheet{border-radius:0;height:100%;max-height:100%;padding-top:var(--safe-t);padding-bottom:var(--safe-b);padding-left:var(--safe-l);padding-right:var(--safe-r)}
+ .mmain{padding:10px}
+ .zact{min-width:0;max-width:none;width:100%}
+ #thought{padding:6px 10px}
+ #thought .t{font-size:14px}
+ .cf .txt{font-size:14.5px}
+ .mh .mt{font-size:14.5px}
+ .xb{padding:0 9px}
+}
+</style>
+</head>
+<body>
+<div id="hud">
+ <div class="brand">정시당 시계방</div>
+ <div class="sp"></div>
+ <div id="timer">60:00</div>
+ <div class="sp"></div>
+ <button class="hb" id="bSearch" aria-label="번호 찾기"><span class="ic">🔍</span><span>번호 찾기</span></button>
+ <button class="hb" id="bNote" aria-label="수첩"><span class="ic">📒</span><span>수첩</span></button>
+ <button class="hb" id="bDisc" aria-label="버린 카드"><span class="ic">🗂</span><span class="lbl">버린 카드</span><span class="cnt" id="discCnt">0</span></button>
+ <button class="hb" id="bMenu" aria-label="메뉴"><span class="ic">☰</span></button>
+</div>
+<div id="table"><div id="felt"></div></div>
+<div id="thought"><span class="who">나</span><span class="t" id="thoughtT"></span></div>
+<div id="title"><div class="tbox">
+ <img class="por" src="assets/grandpa.jpg" alt="할아버지">
+ <h1>정시당 시계방</h1>
+ <h2>멈춘 시간의 열쇠 · 카드 방탈출</h2>
+ <div class="row"><button class="btn pri" id="bStart">처음부터 시작</button><button class="btn" id="bCont" hidden>이어하기</button></div>
+ <p>제한 시간 60분 · 카드 방탈출이 처음이어도 괜찮아요.<br>첫 카드들이 하나씩 알려 줘요. 소리를 켜면 더 좋아요.</p>
+</div></div>
+<link rel="icon" href="data:,"><style>.swing{transform-origin:58.6px 61px;animation:swing 2.4s ease-in-out infinite}@keyframes swing{0%,100%{transform:rotate(4deg)}50%{transform:rotate(-4deg)}}</style>
+<script>
+"use strict";
+/* ================= DATA ================= */
+const IMG=n=>`assets/${n}.jpg`;
+const TOTAL=60*60*1000;
+const CODES={16:'7294',44:'1128'};
+const CLOCKS={36:{h:7,m:30},52:{h:10,m:20}};
+const S={};
+const has=n=>S.rev.includes(n);
+const onTable=n=>S.table.some(t=>t.id===n);
+const solved=k=>!!S.solved[k];
+const ENG_W=`<div class="engr" style="left:51%;top:45%;font-size:1.3cqw;color:#5a4a30">우리 강아지 태어난 날<br>11 · 28</div>`;
+const ENG_P=`<div class="engr" style="left:46%;top:73%;font-size:1.2cqw;color:#4a3410">순자에게 · 그날 밤 큰바늘은 4를 가리켰지 · 태수</div>`;
+const CARDS={
+10:{c:'red',t:'셔터 내린 정시당',img:'shopfront',chips:[{n:3,x:88,y:47,l:'우편함'}],
+ txt:'셔터에 낡은 자물쇠가 걸려 있다. 간판엔 할아버지 글씨가 그대로다.\n열쇠는… 할아버지는 늘 우편함에 넣어 두셨지.',
+ tut:'<b>처음이라면</b> — 그림 속 동그란 번호표를 누르면 그 번호의 카드를 펼쳐요. 우편함의 <b>3</b>을 눌러 보세요.',
+ ov:()=>`<div class="ov-el" style="left:35%;top:2.5%;width:40%;height:19%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f4e6c4;text-shadow:0 1px 2px #000;font-family:'Nanum Myeongjo',serif;transform:rotate(-1.5deg)"><div style="font-size:5.4cqw;font-weight:800;letter-spacing:.3cqw;white-space:nowrap">정시당 시계방</div><div style="font-size:2.9cqw;margin-top:1.2cqw;background:#0008;padding:.5cqw 1.4cqw;border-radius:1cqw;white-space:nowrap">영업 오전 9:00 ~ 오후 7:30</div></div>`,
+ hints:()=>['우편함 쪽의 번호표 3을 눌러 열쇠를 꺼내 보자.','열쇠(파랑 3)를 이 셔터 카드(빨강 10) 위로 끌어다 놓자. 끌기 어렵다면 열쇠 카드를 눌러 ‘합치기’.','10 + 3 = 13. 열쇠로 셔터를 열면 카드 13이 나온다.']},
+3:{c:'blue',t:'열쇠 꾸러미',img:'keys',
+ txt:'우편함 안에 열쇠 꾸러미와 쪽지.\n‘셔터 열쇠는 제일 큰 놈이다. — 할아버지’',
+ tut:'<b>파란 번호는 ‘물건’</b>이에요. 빨간 번호 카드 위로 끌어다 놓으면 두 번호를 더한 카드가 나와요. 끌기 어려우면 아래 <b>합치기</b>를 눌러요.',
+ hints:()=>['열쇠는 어디에 쓰는 걸까? 잠긴 건 셔터다.','이 카드(파랑 3)를 셔터(빨강 10)에 합치자.','10 + 3 = 13.']},
+13:{c:'red',t:'가게 안',img:'interior',chips:[{n:40,x:33,y:30,l:'괘종시계'},{n:31,x:76,y:44,l:'안쪽 방 문'},{n:16,x:47,y:63,l:'진열장'},{n:24,x:86,y:60,l:'작업대'}],
+ hidden:[{n:19,x:21.5,y:61.8,s:'font-size:3.3cqw;color:#e6c890;opacity:.75;transform:translate(-50%,-50%) rotate(-4deg);letter-spacing:.2cqw'}],
+ txt:'셔터가 덜컹 올라갔다. 똑딱, 똑딱… 벽마다 시계 소리. 그런데 저 큰 괘종시계만 멈춰 있다.\n할아버지는 손님들 몰래 계산대 서랍 앞에 손톱으로 숫자를 긁어 두곤 하셨다.',
+ tut:'<b>숨은 번호</b> — 그림 속에 번호가 몰래 숨어 있기도 해요. 찾으면 위쪽 <b>🔍 번호 찾기</b>에 입력하세요. 틀려도 괜찮아요.',
+ hints:()=>has(19)?['이 방의 번호는 다 찾았다. 펼친 카드들을 하나씩 살펴보자.']:['그림 속 번호표 네 개 말고도 하나가 더 숨어 있다. 왼쪽 아래 계산대를 잘 보자.','계산대 서랍 손잡이 바로 위에 작게 긁힌 숫자가 있다.','숨은 번호는 19. 🔍 번호 찾기에 19를 넣자.']},
+19:{c:'red',t:'계산대 서랍',img:'drawer',chips:[{n:4,x:69,y:64,l:'테이프'}],
+ txt:'동전, 영수증, 몽당연필… 그리고 테이프 하나.\n라벨에 할아버지 글씨로 ‘손주에게’.',
+ hints:()=>['서랍 속 테이프의 번호표 4를 눌러 꺼내자.','테이프는 녹음기로 들어야 한다. 녹음기는 작업대에 있다.','테이프(파랑 4) + 녹음기(빨강 41) = 45.']},
+4:{c:'blue',t:'테이프 ‘손주에게’',img:'tape',
+ ov:()=>`<div class="ov-el pen" style="left:22%;top:27%;width:66%;height:18%;transform:rotate(4.5deg);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#2b2118"><div style="font-size:9cqw;line-height:1">손주에게</div><div style="font-size:4.6cqw">— 내 녹음기로 들을 것</div></div>`,
+ txt:'‘손주에게’라고 적힌 테이프. 할아버지 녹음기로 들어야 할 것 같다.',
+ hints:()=>['테이프를 넣을 녹음기가 필요하다. 작업대 위에 있었다.','테이프(파랑 4)를 녹음기(빨강 41)에 합치자.','41 + 4 = 45.']},
+24:{c:'red',t:'작업대',img:'workbench',chips:[{n:21,x:50,y:16,l:'수리 장부'},{n:6,x:12,y:44,l:'루페'},{n:41,x:52,y:45,l:'녹음기'},{n:22,x:80,y:73,l:'손목시계'}],
+ txt:'할아버지 자리. 램프는 아직 따뜻한 것만 같다.\n녹음기, 루페, 장부, 그리고… 저건 내 손목시계?',
+ hints:()=>['번호표 네 개를 모두 눌러 펼쳐 보자.','장부는 진열장 자물쇠에, 루페는 아주 작은 글씨에, 녹음기는 테이프에 쓰인다.','펼친 물건들을 하나씩 눌러 읽어 보자.']},
+21:{c:'gray',t:'수리 장부',paper:true,
+ ov:()=>`<div class="paperart pen" style="font-size:6.3cqw;line-height:7.75cqw"><div style="font-size:8cqw;text-align:center;margin-bottom:2cqw">수리 장부 — 찾으러 오는 날</div><div>● 최 할머니 · 손목시계 — <b>5월 12일</b></div><div>▲ 박 사장 · 금장 시계 — <b>5월 20일</b></div><div>◆ 지민 학생 · 졸업 시계 — <b>4월 28일</b></div><div>■ 김 선생 · 탁상시계 — <b>5월 3일</b></div><div style="margin-top:4cqw;font-size:5.4cqw;color:#7a5a2a">※ 다 고쳐서 진열장에 둠. 표 붙여 놓았음.</div></div>`,
+ txt:'할아버지의 수리 장부. 손님마다 표(●▲◆■)와 찾으러 오는 날이 적혀 있다.',
+ hints:()=>['이 장부는 진열장 자물쇠와 짝이다. 진열장 메모를 다시 읽어 보자.','‘찾으러 오는 순서’ = 날짜가 빠른 순서. ◆(4/28) → ■(5/3) → ●(5/12) → ▲(5/20).','그 순서로 진열장 시계들의 짧은 바늘을 읽으면 7·2·9·4.']},
+16:{c:'yellow',t:'진열장 자물쇠',img:'display',code:true,
+ ov:()=>watches(),
+ txt:'아직 아무도 찾아가지 않은 손님 시계 네 개. 앞쪽엔 네 자리 번호 자물쇠.\n유리에 붙은 할아버지 메모:\n‘번호는 손님들 찾으러 오는 순서대로. 짧은 바늘만 보거라.’',
+ tut:'<b>노란 카드는 번호 자물쇠</b>예요. <b>번호 입력</b>을 눌러 네 자리를 넣어요. 틀리면 2분이 줄어요. 자물쇠 창을 연 채로도 다른 카드와 수첩을 볼 수 있어요.',
+ hints:()=>!has(21)?['‘찾으러 오는 순서’는 어딘가 적혀 있을 거다. 할아버지 작업대를 살펴보자.','작업대(24)에 수리 장부(21)가 있다.','장부의 날짜순으로 시계의 짧은 바늘을 읽으면 7294.']:['장부(21)를 날짜가 빠른 순서로 다시 읽어 보자.','날짜순: ◆ → ■ → ● → ▲. 각 시계의 짧은 바늘(시침)을 읽자.','◆ 7, ■ 2, ● 9, ▲ 4 → 7294.']},
+5:{c:'blue',t:'태엽 열쇠',img:'windkey',
+ txt:'나비 모양 태엽 열쇠. 손잡이에 작게 ‘괘종’이라고 새겨져 있다.',
+ hints:()=>['‘괘종’ — 괘종시계의 태엽을 감는 열쇠다.','그런데 진자 없이 태엽만 감아서는 시계가 가지 않는다. 진자부터.','진자를 단 괘종시계(47) + 태엽 열쇠(5) = 52.']},
+33:{c:'red',t:'할머니의 회중시계',img:'pocketwatch',ov:()=>ENG_P,
+ txt:'할머니가 평생 목에 걸고 다니던 회중시계. 뚜껑 꽃무늬 아래에 개미만 한 글씨가 줄지어 있다. 눈으로는 도저히 못 읽겠다.',
+ hints:()=>['작은 글씨를 크게 볼 물건이 있었다. 작업대에.','루페(파랑 6)를 이 회중시계(빨강 33)에 합치자.','33 + 6 = 39.']},
+6:{c:'blue',t:'루페',img:'loupe',
+ txt:'할아버지의 눈. 아주 작은 글씨도 크게 보인다.\n쓰고 나도 사라지지 않으니 몇 번이고 쓸 수 있다.',
+ hints:()=>['개미만 한 글씨가 있는 물건을 찾아 루페를 대 보자.','내 손목시계(22) 뒷면과 할머니 회중시계(33) 뚜껑에 작은 글씨가 있다.','22 + 6 = 28, 33 + 6 = 39.']},
+22:{c:'red',t:'내 첫 손목시계',img:'wristback',ov:()=>ENG_W,
+ txt:'어릴 때 할아버지가 만들어 준 내 첫 손목시계. 잃어버린 줄 알았는데 여기 있었네.\n뒷면 가운데 먼지 같은 글씨가 있는데 너무 작다.',
+ hints:()=>['작은 글씨는 루페로 보자.','루페(파랑 6)를 이 손목시계(빨강 22)에 합치자.','22 + 6 = 28.']},
+28:{c:'gray',t:'루페로 본 손목시계 뒤',img:'wristback',ov:()=>ENG_W,lens:{x:51,y:45,key:'wrist'},
+ txt:'루페를 대고 손목시계 뒤를 들여다본다.',
+ tut:'루페를 <b>끌어서</b> 작은 글씨 위에 대 보세요.',
+ after:'‘우리 강아지 태어난 날 — 11 · 28’\n…11월 28일. 오늘이잖아.',
+ hints:()=>['루페를 끌어 시계 뒷면 한가운데에 대 보자.','새겨진 건 내 생일, 11·28.','금고 번호가 ‘내가 태어난 날’이라면 1128.']},
+39:{c:'gray',t:'루페로 본 회중시계',img:'pocketwatch',ov:()=>ENG_P,lens:{x:46,y:73,key:'pocket'},
+ txt:'루페를 대고 회중시계 뚜껑 아래를 들여다본다.',
+ tut:'루페를 <b>끌어서</b> 작은 글씨 위에 대 보세요.',
+ after:'‘순자에게. 그날 밤 큰바늘은 4를 가리켰지. — 태수’\n태수는 할아버지 이름. ‘그날 밤’은 언제였을까?',
+ hints:()=>['루페를 끌어 시계 아래쪽, 꽃무늬 밑의 글씨에 대 보자.','큰바늘(긴 바늘)이 4 → 20분.','할머니 일기장의 ‘그날’과 합치면 괘종시계를 맞출 시각이 나온다.']},
+41:{c:'red',t:'녹음기',img:'recorder',
+ txt:'할아버지가 늘 끼고 살던 녹음기. 테이프 칸이 비어 있다.\n옆 속도 손잡이가 ‘느리게’ 쪽으로 돌아가 있다.',
+ hints:()=>has(4)?['테이프를 넣어 보자.','테이프(파랑 4)를 녹음기(빨강 41)에 합치자.','41 + 4 = 45.']:['넣을 테이프가 어딘가 있을 거다. 가게 안(13) 그림을 다시 보자.','계산대 서랍에 숨은 번호가 있다.','숨은 번호 19 → 서랍 속 테이프.']},
+45:{c:'green',t:'녹음기 — 할아버지 목소리',img:'recorder',machine:'tape',
+ txt:'테이프를 넣었다. 딸깍.\n재생하면 할아버지 목소리가 나올 것이다.',
+ tut:'<b>초록 카드는 기계</b>예요. <b>만져 보기</b>를 눌러 직접 조작해요.',
+ hints:()=>['만져 보기 → ▶ 재생. 소리가 이상하면 속도 손잡이를 바꿔 보자.','‘느리게’로는 늘어지고 ‘빠르게’로는 앵앵거린다.','속도를 ‘보통’에 놓고 재생.']},
+31:{c:'red',t:'안쪽 방 문',img:'door',chips:[{n:36,x:49,y:42,l:'시계 자물쇠'}],
+ ov:()=>`<div class="ov-el pen" style="left:66.5%;top:41%;width:13.5%;height:12%;color:#2b2118;font-size:3.6cqw;line-height:1.05;text-align:center;display:flex;align-items:center;justify-content:center">가게 문<br>닫는 시각에만<br>열림</div>`,
+ txt:'할아버지 방 문. 문고리 대신 동그란 시계 자물쇠가 박혀 있다.\n옆 쪽지: ‘가게 문 닫는 시각에만 열림.’',
+ hints:()=>['‘가게 문 닫는 시각’은 맨 처음 본 카드에 적혀 있었다.','셔터 간판(10)에 영업시간이 있다. 🗂 버린 카드에서 다시 볼 수 있고, 수첩에도 적혀 있다.','영업 오후 7:30까지 → 7시 30분.']},
+36:{c:'green',t:'시계 자물쇠',img:'door',machine:'clock',
+ txt:'동그란 시계 자물쇠. 바늘을 돌려 맞춘 다음 가운데를 누르는 식이다.',
+ tut:'<b>초록 카드는 기계</b>예요. <b>만져 보기</b>를 눌러 직접 조작해요.',
+ hints:()=>['‘가게 문 닫는 시각’ — 셔터 간판(10)을 다시 보자. 버린 카드 더미나 수첩에 있다.','영업 오전 9:00 ~ 오후 7:30.','짧은 바늘 7과 8 사이, 긴 바늘 6 → 7시 30분.']},
+48:{c:'red',t:'할아버지 방',img:'backroom',chips:[{n:50,x:15,y:38,l:'사진'},{n:44,x:20,y:68,l:'금고'}],
+ hidden:[{n:26,x:41.3,y:30.5,s:'font-size:2.8cqw;color:#f0d8a4;opacity:.92;writing-mode:vertical-rl;letter-spacing:-.2cqw'}],
+ txt:'좁은 방. 책장엔 할머니 사진, 바닥엔 초록 금고.\n할머니는 아끼는 책 등에 늘 작은 번호를 써 두셨다. 일기장도 저 책장 어딘가 꽂혀 있겠지.',
+ hints:()=>has(26)?['이 방에서 찾을 건 다 찾았다.']:['책장의 책등을 하나씩 보자. 사진 액자 오른쪽.','액자 바로 오른쪽 책등에 세로로 작게 번호가 쓰여 있다.','숨은 번호 26 → 🔍 번호 찾기에 26.']},
+50:{c:'gray',t:'책장의 사진',img:'couple',
+ txt:'1969년 봄, 정시당 앞. 젊은 할아버지와 할머니.\n사진 뒤 할머니 글씨: ‘이 사람이 내 고장 난 시간을 고쳐 줬다.’',
+ hints:()=>['두 분의 이야기는 할머니 일기장에 더 있을 거다.','일기장은 이 방 책장에 숨은 번호로 꽂혀 있다.','할아버지 방(48)의 숨은 번호 26.']},
+26:{c:'gray',t:'할머니의 일기장',img:'diary',
+ txt:'1969년 5월, 할머니 글씨.\n“가게 문을 닫고 그이가 나를 괘종시계 앞에 세웠다. 종이 열 번 울리는 동안 아무 말도 못 하더니, 한참 뒤에야 작은 회중시계를 내밀며 말했다.\n‘뚜껑 아래를 봐요. 이 순간을 새겨 뒀어요.’\n나는 웃고 말았다. 글씨가 너무 작아서.”',
+ hints:()=>['종이 열 번 → 밤 10시. 그런데 정확히 몇 분이었을까?','‘이 순간을 새겨 뒀다’ — 할머니 회중시계(33) 뚜껑 아래의 작은 글씨를 루페로.','10시 + 큰바늘 4(20분) = 10시 20분.']},
+44:{c:'yellow',t:'초록 금고',img:'safe',code:true,
+ ov:()=>`<div class="ov-el pen" style="left:56%;top:60%;width:28%;height:12%;background:#f1e4c4;box-shadow:0 1px 4px #0008;transform:rotate(6deg);display:flex;align-items:center;justify-content:center;color:#2b2118;font-size:5.2cqw">우리 강아지 날</div>`,
+ txt:'네 자리 번호 자물쇠. 문에 붙은 쪽지, 할아버지 글씨: ‘우리 강아지 날.’\n…할아버지는 나를 늘 강아지라고 불렀다.',
+ hints:()=>!solved('tape')?['할아버지가 남긴 녹음에 금고 이야기가 있을 거다. 녹음기와 테이프를 찾아보자.','‘우리 강아지 날’은 내가 태어난 날. 그게 어딘가 새겨져 있다.','1128.']:['테이프에서: 금고 번호는 내가 태어난 날, 내 손목시계 뒤에 새겨 둠.','손목시계(22)에 루페(6)를 대자 → 28.','11·28 → 1128.']},
+7:{c:'blue',t:'진자',img:'pendulum',
+ txt:'묵직한 놋쇠 진자. 할아버지가 천에 곱게 싸 두셨다.',
+ hints:()=>['진자 걸이가 비어 있던 시계가 있었다.','진자(파랑 7)를 괘종시계(빨강 40)에 합치자.','40 + 7 = 47.']},
+40:{c:'red',t:'멈춘 괘종시계',img:'gclock',
+ txt:'할아버지 가게의 심장. 진자 걸이는 텅 비었고, 문자판엔 태엽 구멍.\n아래 칸 안쪽에 작은 문이 잠겨 있다.',
+ hints:()=>['시계를 깨우려면 빠진 것들을 찾아야 한다. 녹음 테이프에 다 있다.','먼저 진자, 그다음 태엽, 마지막으로 시각.','진자(7) + 40 = 47 → 태엽 열쇠(5) + 47 = 52.']},
+47:{c:'red',t:'진자를 단 괘종시계',img:'gclock',
+ ov:()=>`<svg class="ov-el" viewBox="0 0 100 100" preserveAspectRatio="none" style="left:0;top:0;width:100%;height:100%"><g class="swing"><rect x="58.1" y="61" width="1" height="20" fill="#c9a24a"/><ellipse cx="58.6" cy="82" rx="4" ry="3" fill="#e7c25a" stroke="#8a6a1a" stroke-width=".4"/></g></svg>`,
+ txt:'진자를 걸고 툭 밀어 본다. 흔들, 흔들… 하다가 멈춘다.\n태엽이 다 풀렸나 보다.',
+ hints:()=>['태엽을 감을 열쇠가 필요하다.','태엽 열쇠는 진열장 안에 있다.','47 + 5 = 52.']},
+52:{c:'green',t:'괘종시계 — 바늘 맞추기',img:'gclock',machine:'clock',
+ txt:'태엽을 끝까지 감았다. 째깍— 시계가 숨을 쉰다.\n할아버지 말씀대로라면 이제 바늘만 맞추면 된다.',
+ hints:()=>['테이프: ‘할미한테 청혼한 바로 그 시각’. 할머니 일기장(26)과 회중시계 뚜껑(39)을 보자.','일기장: 종이 열 번 → 10시. 회중시계: 큰바늘은 4 → 20분.','10시 20분.']},
+};
+function watches(){
+ const W=[{x:32,y:29,h:4,m:20,s:'▲'},{x:69,y:29,h:9,m:5,s:'●'},{x:32,y:59.5,h:2,m:10,s:'■'},{x:69,y:59.5,h:7,m:15,s:'◆'}];
+ return W.map(w=>{const ha=(w.h%12)*30+w.m*.5,ma=w.m*6,R=Math.PI/180;let ticks='';for(let i=0;i<12;i++){const a=i*30*R,o=i%3?34:30;ticks+=`<line x1="${(50+Math.sin(a)*38).toFixed(1)}" y1="${(50-Math.cos(a)*38).toFixed(1)}" x2="${(50+Math.sin(a)*o).toFixed(1)}" y2="${(50-Math.cos(a)*o).toFixed(1)}" stroke="#333" stroke-width="${i%3?1.4:2.8}"/>`}
+ return `<svg class="ov-el" viewBox="0 0 100 100" style="left:${w.x-12.5}%;top:${w.y-9.4}%;width:25%;height:18.8%;filter:drop-shadow(0 1.5px 2px #000a)"><circle cx="50" cy="50" r="45" fill="#c9a24a"/><circle cx="50" cy="50" r="41" fill="#f7f1e2"/>${ticks}<line x1="50" y1="50" x2="${(50+Math.sin(ha*R)*20).toFixed(1)}" y2="${(50-Math.cos(ha*R)*20).toFixed(1)}" stroke="#111" stroke-width="5.5" stroke-linecap="round"/><line x1="50" y1="50" x2="${(50+Math.sin(ma*R)*33).toFixed(1)}" y2="${(50-Math.cos(ma*R)*33).toFixed(1)}" stroke="#111" stroke-width="2.4" stroke-linecap="round"/><circle cx="50" cy="50" r="3" fill="#111"/></svg><div class="ov-el" style="left:${w.x+8}%;top:${w.y+6.5}%;width:8cqw;height:8cqw;background:#f3e6c6;border-radius:1cqw;box-shadow:0 1px 3px #000a;display:flex;align-items:center;justify-content:center;font-size:5.6cqw;color:#2a1a0a;transform:rotate(-8deg)">${w.s}</div>`}).join('');
+}
+const COMBOS={'10+3':{r:13,disc:[10,3]},'41+4':{r:45,disc:[41,4]},'22+6':{r:28,disc:[22]},'33+6':{r:39,disc:[33]},'40+7':{r:47,disc:[40,7]},'47+5':{r:52,disc:[47,5]}};
+const NEAR={'40+5':'진자도 없는데 태엽부터 감아 봐야 소용없겠다. 진자 먼저!','10+6':'루페로 자물쇠를 들여다봐도 열리진 않는다. 열쇠가 필요해.','41+6':'녹음기는 멀쩡하다. 들을 테이프가 필요해.'};
+const NOTES={
+ sign:'셔터 간판 — 영업 오전 9:00 ~ 오후 7:30',
+ ledger:'수리 장부 — ● 최 할머니 5/12 · ▲ 박 사장 5/20 · ◆ 지민 학생 4/28 · ■ 김 선생 5/3',
+ display:'진열장 메모 — ‘손님들 찾으러 오는 순서대로. 짧은 바늘만.’',
+ door:'안쪽 방 문 — ‘가게 문 닫는 시각에만 열림.’',
+ tape:'할아버지 녹음 — ① 진자: 안쪽 방 금고. 번호는 내가 태어난 날(내 첫 손목시계 뒤, 루페로) ② 태엽 열쇠: 진열장 ③ 시각: 할머니께 청혼한 그 시각(할머니 일기장)',
+ safe:'금고 쪽지 — ‘우리 강아지 날.’',
+ wrist:'손목시계 뒤 (루페) — ‘우리 강아지 태어난 날 11 · 28’',
+ pocket:'회중시계 뚜껑 아래 (루페) — ‘그날 밤 큰바늘은 4를 가리켰지.’',
+ diary:'할머니 일기 — 괘종시계 앞, 종이 열 번 울린 뒤 청혼. 그 순간은 회중시계 뚜껑 아래 새김.',
+};
+const NOTE_SRC={sign:10,ledger:21,display:16,door:31,tape:45,safe:44,wrist:28,pocket:39,diary:26};
+const PEN_LINES=['억지로 맞춰 보다가 손가락만 찧었다.','철컥— 아무 일도 없다. 괜히 시간만 갔다.','할아버지라면 웃으셨겠지. “그건 아니지, 얘야.”','덜그럭. 이건 아니다. 골목 끝에서 트럭 소리가 가까워진다.'];
+const TAPE=['…아, 아. 녹음 되나?','얘야, 할아버지다. 이걸 듣고 있다면 수수께끼를 반쯤은 푼 게로구나.','내 마지막 시계는 저 괘종시계 아래 칸에 있다. 그런데 시계를 깨우려면 세 가지가 필요해.','첫째, 진자. 안쪽 방 금고에 넣어 뒀다. 금고 번호는 네가 태어난 날이야. 네 첫 손목시계 뒤에 아주 작게 새겨 뒀지. 내 루페 없인 안 보일 게다.','둘째, 태엽 열쇠. 진열장 안에 있다.','셋째, 시각. 할미한테 청혼한 바로 그 시각에 바늘을 맞추거라. 그날 일은 할미 일기장에 다 있다.','…녹음 끝. 아니, 하나만 더. 생일 축하한다, 우리 강아지.'];
+/* ================= STATE ================= */
+const KEY='jsd-unlock-v1';
+function newState(){return {rev:[],table:[],disc:[],seen:[],solved:{},notes:[],left:TOTAL,pen:0,hints:{},freeWrong:1,started:false,ended:false,overShown:false,lens:{}}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');return j&&j.rev?j:null}catch(e){return null}}
+/* ================= AUDIO ================= */
+let AC=null,muted=false;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function unlockAudio(){const a=ac();if(!a)return;try{const b=a.createBuffer(1,1,22050),o=a.createBufferSource();o.buffer=b;o.connect(a.destination);o.start(0)}catch(e){}}
+['pointerdown','touchstart','click'].forEach(t=>document.addEventListener(t,unlockAudio,{capture:true,passive:true}));
+function tone(f,d=.15,type='sine',v=.12,when=0){const a=ac();if(!a||muted)return;const t=a.currentTime+when,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.05)}
+const SFX={flip:()=>{tone(520,.08,'triangle',.08);tone(780,.1,'triangle',.06,.05)},ok:()=>{[660,880,1100].forEach((f,i)=>tone(f,.25,'sine',.1,i*.09))},bad:()=>{tone(160,.3,'sawtooth',.06);tone(120,.35,'sawtooth',.05,.1)},click:()=>tone(1200,.03,'square',.03),
+ bell:(w=0)=>{[220,440,661,880].forEach((f,i)=>tone(f,2.2-i*.4,'sine',[.16,.08,.05,.03][i],w))},tick:()=>tone(2000,.02,'square',.02)};
+/* ================= HELPERS ================= */
+const $=s=>document.querySelector(s);
+const el=h=>{const d=document.createElement('div');d.innerHTML=h.trim();return d.firstElementChild};
+function cardFace(id,mode){const c=CARDS[id];const full=mode==='full'||mode==='prev';
+ let art=c.paper?'':`<img src="${IMG(c.img)}" alt="" draggable="false">`;
+ art+=c.ov?c.ov():'';
+ (c.hidden||[]).forEach(h=>{art+=`<div class="hid" style="left:${h.x}%;top:${h.y}%;${h.s}">${h.n}</div>`});
+ (c.chips||[]).forEach(ch=>{const done=has(ch.n);const tag=mode==='full'?'button':'span';art+=`<${tag} class="chip${done?' done':''}" ${tag==='button'?`data-chip="${ch.n}" aria-label="${ch.l} ${ch.n}번 카드 펼치기"`:''} style="left:${ch.x}%;top:${ch.y}%"><b>${ch.n}</b><span>${ch.l}</span></${tag}>`});
+ const after=c.after&&S.lens[c.lens.key]?`<div class="txt" style="font-weight:700;color:#5a3a10">${c.after}</div>`:'';
+ return `<div class="cf c-${c.c}${full?' full':''}"><div class="art">${art}</div><div class="num">${id}</div><div class="ttl">${c.t}</div>${full?`<div class="txt">${c.txt}</div>${after}${c.tut&&mode==='full'?`<div class="tut">${c.tut}</div>`:''}`:''}</div>`}
+function fmt(ms){const neg=ms<0;ms=Math.abs(ms);const s=Math.floor(ms/1000);return (neg?'+':'')+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function toast(t,ms=2200){const d=el(`<div class="toast">${t}</div>`);document.body.appendChild(d);setTimeout(()=>d.remove(),ms)}
+/* ================= GUARD (close click-through) =================
+ Windows close only on a completed click (never on pointerdown/up). After a close, the rest of
+ that pointer sequence and any stray synthesized click are swallowed until a NEW pointerdown. */
+let guardOn=false,guardT=0;
+function armGuard(){guardOn=true;guardT=performance.now()}
+addEventListener('pointerdown',e=>{if(guardOn){guardOn=false}},true);
+['pointerup','mouseup','click','dblclick'].forEach(t=>addEventListener(t,e=>{if(guardOn&&performance.now()-guardT<1000){e.stopPropagation();e.preventDefault()}},true));
+addEventListener('touchend',e=>{if(guardOn&&performance.now()-guardT<1000){e.stopPropagation()}},true);
+/* ================= MODALS ================= */
+const stack=[];
+function openModal(o){
+ const ov=el(`<div class="ov"><div class="sheet${o.narrow?' narrow':''}"><div class="mh"><div class="mt"></div>${o.ref?'<button class="xb refbtn" data-a="ref">📇 카드·수첩</button>':''}<button class="xb" data-a="close" aria-label="닫기">닫기 ✕</button></div><div class="mb"><div class="mmain"></div></div></div></div>`);
+ ov.querySelector('.mt').textContent=o.title||'';
+ ov.querySelector('.mmain').appendChild(o.body);
+ const sheet=ov.querySelector('.sheet');
+ if(o.ref){ov.querySelector('.mb').appendChild(buildRef(sheet))}
+ const m={ov,o,sheet};
+ let downOnBg=false;
+ ov.addEventListener('pointerdown',e=>{downOnBg=e.target===ov});
+ ov.addEventListener('click',e=>{if(e.target===ov&&downOnBg&&!o.noBg)closeModal(m)});
+ ov.querySelector('[data-a=close]').addEventListener('click',()=>closeModal(m));
+ const rb=ov.querySelector('[data-a=ref]');if(rb)rb.addEventListener('click',()=>{sheet.classList.add('refopen');sheet._ref.refresh()});
+ stack.push(m);document.body.appendChild(ov);return m}
+function closeModal(m,silent){const i=stack.indexOf(m);if(i<0)return;stack.splice(i,1);m.ov.remove();armGuard();if(m.o.onClose&&!silent)m.o.onClose();if(m.o.onGone)m.o.onGone();refreshAllRefs()}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&stack.length){const m=stack[stack.length-1];if(m.sheet.classList.contains('refopen')){m.sheet.classList.remove('refopen');return}if(!m.o.noEsc)closeModal(m)}});
+function buildRef(sheet){
+ const r=el(`<aside class="ref"><div class="tabs"><button class="back" data-t="back">← 돌아가기</button><button data-t="table" class="on">탁자</button><button data-t="note">수첩</button><button data-t="disc">버린 카드</button></div><div class="rb"></div></aside>`);
+ let tab='table',prev=null;const body=r.querySelector('.rb');
+ function refresh(){r.querySelectorAll('.tabs button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+  if(prev!=null){body.innerHTML=`<button class="xb" data-p="x" style="min-height:36px">← 목록</button><div class="prevbox">${cardFace(prev,'prev')}</div>`;body.querySelector('[data-p=x]').onclick=()=>{prev=null;refresh()};return}
+  if(tab==='note'){body.innerHTML=notesHTML();return}
+  const ids=tab==='table'?S.table.map(t=>t.id):S.disc.slice();
+  if(!ids.length){body.innerHTML=`<p style="color:#a89474">${tab==='disc'?'아직 버린 카드가 없다.':'탁자가 비었다.'}</p>`;return}
+  body.innerHTML=`<p style="margin:0 0 8px;color:#a89474;font-size:12.5px">눌러서 크게 보기</p><div class="thumbs">${ids.map(i=>`<button class="tb" data-i="${i}">${cardFace(i,'thumb')}</button>`).join('')}</div>`;
+  body.querySelectorAll('.tb').forEach(b=>b.onclick=()=>{prev=+b.dataset.i;refresh()})}
+ r.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.t==='back'){sheet.classList.remove('refopen');return}tab=b.dataset.t;prev=null;refresh()}));
+ sheet._ref={refresh};refresh();return r}
+function refreshAllRefs(){stack.forEach(m=>m.sheet._ref&&m.sheet._ref.refresh())}
+function notesHTML(){if(!S.notes.length)return '<ul class="notes"><li class="empty">아직 적은 게 없다. 중요한 단서는 여기에 저절로 적힌다.</li></ul>';
+ return '<ul class="notes">'+S.notes.map(k=>`<li><small>카드 ${NOTE_SRC[k]}</small>${NOTES[k]}</li>`).join('')+'</ul>'}
+function addNote(k){if(!S.notes.includes(k)){S.notes.push(k);const b=$('#bNote');b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash');refreshAllRefs();save()}}
+/* ================= TABLE ================= */
+const felt=$('#felt'),tableEl=$('#table');
+function cw(){return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cw'))||150}
+function setCW(){const W=innerWidth;const w=W>=1200?172:W>=1000?156:W>=700?136:Math.min(112,Math.floor((W-40)/3));document.documentElement.style.setProperty('--cw',w+'px')}
+function cardH(){return cw()/0.75+30}
+function freeSlot(){const w=cw(),h=cardH(),g=12,W=tableEl.clientWidth||innerWidth;const cols=Math.max(1,Math.floor((W-g)/(w+g)));const off=Math.max(g,(W-cols*(w+g)+g)/2);
+ for(let r=0;r<60;r++)for(let c=0;c<cols;c++){const x=off+c*(w+g),y=g+r*(h+g);if(!S.table.some(t=>t.x<x+w-10&&t.x+w-10>x&&t.y<y+h-10&&t.y+h-10>y))return {x,y}}return {x:g,y:g}}
+function renderTable(){felt.innerHTML='';let maxY=0;const W=tableEl.clientWidth,w=cw();
+ S.table.forEach(t=>{t.x=Math.max(4,Math.min(t.x,W-w-4));t.y=Math.max(4,t.y);const d=el(`<div class="card${S.seen.includes(t.id)?'':' newc'}" data-id="${t.id}" style="left:${t.x}px;top:${t.y}px">${cardFace(t.id,'thumb')}</div>`);felt.appendChild(d);bindCard(d);maxY=Math.max(maxY,t.y+cardH())});
+ felt.style.height=Math.max(tableEl.clientHeight,maxY+20)+'px';$('#discCnt').textContent=S.disc.length}
+function reflow(){const old=S.table.slice();S.table=[];old.forEach(t=>{const p=freeSlot();S.table.push({id:t.id,x:p.x,y:p.y})});renderTable();save()}
+function bindCard(d){const id=+d.dataset.id;let sx,sy,ox,oy,drag=false,pid=null,tgt=null;
+ d.addEventListener('pointerdown',e=>{if(e.button>0)return;pid=e.pointerId;sx=e.clientX;sy=e.clientY;const t=S.table.find(q=>q.id===id);if(!t)return;ox=t.x;oy=t.y;drag=false;d._moved=false;try{d.setPointerCapture(pid)}catch(_){}if(e.pointerType==='touch')e.preventDefault()},{passive:false});
+ d.addEventListener('pointermove',e=>{if(pid!==e.pointerId)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(!drag&&Math.hypot(dx,dy)>8){drag=true;d._moved=true;d.classList.add('drag')}
+  if(drag){const t=S.table.find(q=>q.id===id);t.x=ox+dx;t.y=Math.max(0,oy+dy);d.style.left=t.x+'px';d.style.top=t.y+'px';
+   d.style.visibility='hidden';const u=document.elementFromPoint(e.clientX,e.clientY);d.style.visibility='';const c=u&&u.closest('.card');const nt=c&&c!==d?c:null;if(nt!==tgt){tgt&&tgt.classList.remove('target');tgt=nt;tgt&&tgt.classList.add('target')}
+   const r=tableEl.getBoundingClientRect();if(e.clientY>r.bottom-30)tableEl.scrollTop+=12;if(e.clientY<r.top+30)tableEl.scrollTop-=12}});
+ const end=e=>{if(pid!==e.pointerId)return;pid=null;if(!drag)return;d.classList.remove('drag');const target=tgt;tgt&&tgt.classList.remove('target');tgt=null;drag=false;
+  if(target){const t=S.table.find(q=>q.id===id);t.x=ox;t.y=oy;renderTable();combine(id,+target.dataset.id)}else{save();renderTable()}};
+ d.addEventListener('pointerup',end);d.addEventListener('pointercancel',e=>{if(pid===e.pointerId){pid=null;drag=false;d.classList.remove('drag');renderTable()}});
+ d.addEventListener('click',e=>{if(d._moved){d._moved=false;return}SFX.click();zoom(id)})}
+function reveal(n,{quiet=false}={}){if(has(n))return false;S.rev.push(n);const p=freeSlot();S.table.push({id:n,x:p.x,y:p.y});
+ ({10:'sign',21:'ledger',16:'display',31:'door',44:'safe',26:'diary'})[n]&&addNote(({10:'sign',21:'ledger',16:'display',31:'door',44:'safe',26:'diary'})[n]);
+ renderTable();const d=felt.querySelector(`.card[data-id="${n}"]`);if(d){d.classList.add('enter');try{d.scrollIntoView({block:'nearest'})}catch(_){}}
+ if(!quiet)SFX.flip();autoDiscard();save();think();return true}
+function discard(n){const i=S.table.findIndex(t=>t.id===n);if(i<0)return;S.table.splice(i,1);if(!S.disc.includes(n))S.disc.push(n)}
+function autoDiscard(){const rules=[[19,()=>has(4)],[24,()=>[21,6,41,22].every(has)],[13,()=>[40,31,16,24,19].every(has)],[6,()=>has(28)&&has(39)],[48,()=>[50,44,26].every(has)],[21,()=>solved(16)],[28,()=>solved(44)],[45,()=>solved('tape')&&!stack.some(m=>m.o.machine===45)]];
+ let ch=false;rules.forEach(([n,f])=>{if(onTable(n)&&f()){discard(n);ch=true}});if(ch)renderTable()}
+/* ================= ZOOM ================= */
+function zoom(id,banner){if(!S.seen.includes(id)){S.seen.push(id);save();const d=felt.querySelector(`.card[data-id="${id}"]`);d&&d.classList.remove('newc')}
+ const c=CARDS[id];const inDisc=S.disc.includes(id);
+ const body=el(`<div><div class="zoomwrap"><div class="zc"></div><div class="zact"></div></div></div>`);
+ if(banner)body.prepend(el(`<div class="banner">${banner}</div>`));
+ const m=openModal({title:`${id}번 · ${c.t}`,body,ref:true,zoomId:id,onGone:()=>think()});
+ const zc=body.querySelector('.zc'),za=body.querySelector('.zact');
+ function draw(){zc.innerHTML=cardFace(id,'full');
+  zc.querySelectorAll('[data-chip]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const n=+b.dataset.chip;if(has(n)){toast(`${n}번 카드는 이미 펼쳤다.`);return}closeModal(m,true);reveal(n);zoom(n,`새 카드 ${n}번을 펼쳤다`)}));
+  if(c.lens)setupLens(zc.querySelector('.art'),id,()=>draw());
+  za.innerHTML='';
+  if(inDisc)za.appendChild(el(`<div class="hintbox">버린 카드 더미에서 다시 보는 중이다.</div>`));
+  if(c.code&&!solved(id)&&!inDisc){const b=el(`<button class="btn y" data-act="code">🔢 번호 입력</button>`);b.onclick=()=>codeModal(id);za.appendChild(b)}
+  if(c.machine&&!(c.machine==='clock'&&solved(id))){const b=el(`<button class="btn g" data-act="machine">✋ 만져 보기</button>`);b.onclick=()=>c.machine==='tape'?tapeModal(id):clockModal(id);za.appendChild(b)}
+  if((c.c==='red'||c.c==='blue')&&!inDisc){const b=el(`<button class="btn" data-act="combine">🔗 다른 카드와 합치기</button>`);b.onclick=()=>pickCombine(id,m);za.appendChild(b)}
+  const hb=el(`<button class="btn" data-act="hint">💡 도움말</button>`);const hbox=el(`<div class="hwrap"></div>`);za.appendChild(hb);za.appendChild(hbox);
+  hb.onclick=()=>{showHint(id,hbox,true);hb.remove()};if(S.hints[id]){showHint(id,hbox,false);hb.remove()}
+  const cb=el(`<button class="btn" data-act="back">탁자로 돌아가기</button>`);cb.onclick=()=>closeModal(m);za.appendChild(cb)}
+ m.redraw=draw;draw();return m}
+function showHint(id,box,inc){const hs=CARDS[id].hints();let lv=S.hints[id]||0;if(inc&&lv===0){lv=1;S.hints[id]=1;save()}
+ const render=()=>{box.innerHTML=`<div class="hintbox">${hs.slice(0,lv).map((h,i)=>`<p><b>${i===2?'정답':'도움 '+(i+1)}</b> · ${h}</p>`).join('')}</div>`;
+  if(lv<hs.length){const b=el(`<button class="btn" data-act="more" style="margin-top:8px;width:100%">${lv===hs.length-1?'정답 보기':'조금 더 알려 줘'}</button>`);b.onclick=()=>{lv++;S.hints[id]=lv;save();render()};box.appendChild(b)}};render()}
+function pickCombine(id,m){const others=S.table.map(t=>t.id).filter(i=>i!==id);
+ const body=el(`<div><p style="margin:0 0 6px">${id}번과 합칠 카드를 고르자.</p><div class="pick">${others.map(i=>`<button class="tb" data-i="${i}">${cardFace(i,'thumb')}</button>`).join('')}</div></div>`);
+ const pm=openModal({title:'합치기 — 카드 고르기',body,narrow:true});
+ body.querySelectorAll('.tb').forEach(b=>b.onclick=()=>{closeModal(pm,true);closeModal(m,true);combine(id,+b.dataset.i)})}
+/* ================= COMBINE ================= */
+function combine(a,b){const A=CARDS[a],B=CARDS[b];SFX.click();
+ const r=A.c==='red'?a:B.c==='red'?b:null,bl=A.c==='blue'?a:B.c==='blue'?b:null;
+ if(r==null||bl==null){let why;const odd=[A,B].find(x=>x.c==='yellow'||x.c==='green'||x.c==='gray');
+  if(odd&&odd.c==='yellow')why='번호 자물쇠는 합치는 게 아니라, 카드를 눌러 번호를 넣는 거다.';else if(odd&&odd.c==='green')why='기계는 카드를 눌러 직접 만져 봐야 한다.';else if(odd)why='이 카드는 읽어 보는 카드다. 합칠 수는 없다.';
+  else if(A.c==='blue')why='물건끼리는 안 붙는다. 빨간 번호 카드에 대 보자.';else why='빨간 카드끼리는 합칠 수 없다. 파란 번호 물건을 대 보자.';
+  info(`${a}번 + ${b}번`,why);return}
+ const key=r+'+'+bl,sum=r+bl;const res=COMBOS[key];
+ if(res){if(has(res.r)){info(`${r}번 + ${bl}번`,'이미 해 본 조합이다.');return}res.disc.forEach(discard);reveal(res.r,{quiet:true});SFX.ok();zoom(res.r,`빨강 ${r} + 파랑 ${bl} = ${sum}`);return}
+ if(NEAR[key]){info(`${r}번 + ${bl}번`,NEAR[key]);return}
+ if(S.freeWrong>0){S.freeWrong--;save();info(`${r}번 + ${bl}번`,'두 카드를 대 봤지만 아무 일도 일어나지 않았다.<br><br><b>이번 한 번은 연습</b>으로 칠게요. 합치기는 그림과 글에 이유가 있을 때만 해 보세요. 다음부터 틀린 조합은 <b>2분</b>이 줄어요.');return}
+ penalty(2,`${r}번 + ${bl}번`)}
+function info(title,html){SFX.bad();const body=el(`<div><p style="font-size:16px;line-height:1.6;margin:4px 0 14px">${html}</p><button class="btn pri" data-act="ok" style="width:100%">알겠어</button></div>`);const m=openModal({title,body,narrow:true});body.querySelector('button').onclick=()=>closeModal(m)}
+function penalty(min,title){SFX.bad();S.left-=min*60000;S.pen++;save();tick();const line=PEN_LINES[(S.pen-1)%PEN_LINES.length];
+ const body=el(`<div><div class="cf c-gray" style="max-width:260px;margin:0 auto 12px"><div style="padding:16px;text-align:center"><div style="font-weight:800;color:#5a524a">벌칙 카드</div><div class="pen-big">−${min}:00</div><div style="font-size:15px;line-height:1.5">${line}</div></div></div><button class="btn pri" data-act="ok" style="width:100%">다시 생각해 보자</button></div>`);
+ const m=openModal({title:title+' — 꽝',body,narrow:true});body.querySelector('button').onclick=()=>closeModal(m);const tm=$('#timer');tm.classList.remove('shake');void tm.offsetWidth;tm.classList.add('shake')}
+/* ================= KEYPAD (code & search) ================= */
+function keypad(len,okLabel){return `<div class="slots">${'<div></div>'.repeat(len)}</div><div class="msg"></div><div class="kp">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button data-k="del" aria-label="지우기">⌫</button><button data-k="0">0</button><button data-k="ok" style="background:#9a7410">${okLabel}</button></div>`}
+function bindKeypad(body,m,len,onOk){let v='';const slots=[...body.querySelectorAll('.slots div')];
+ const show=()=>slots.forEach((s,i)=>{s.textContent=v[i]||'';s.classList.toggle('cur',i===v.length)});show();
+ const api={get v(){return v},set v(x){v=x;show()},shake(){const s=body.querySelector('.slots');s.classList.remove('shake');void s.offsetWidth;s.classList.add('shake')}};
+ const press=k=>{SFX.click();if(k==='del')v=v.slice(0,-1);else if(k==='ok'){onOk(v,api);return}else if(v.length<len)v+=k;show()};
+ body.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>press(b.dataset.k));
+ const kh=e=>{if(stack[stack.length-1]!==m||m.sheet.classList.contains('refopen'))return;if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('del');else if(e.key==='Enter'){e.preventDefault();press('ok')}};
+ addEventListener('keydown',kh);m.o.onGone=()=>removeEventListener('keydown',kh);return api}
+function codeModal(id){const c=CARDS[id];
+ const body=el(`<div><img class="lockimg" src="${IMG(c.img)}" alt=""><p style="text-align:center;margin:8px 0 0">${c.t} — 네 자리 번호</p>${keypad(4,'확인')}</div>`);
+ const m=openModal({title:`🔢 ${id}번 · ${c.t}`,body,ref:true});const msg=body.querySelector('.msg');
+ bindKeypad(body,m,4,(v,api)=>{if(v.length<4){msg.textContent='네 자리를 모두 넣자.';return}
+  if(v===CODES[id]){S.solved[id]=true;closeModal(m,true);const zm=stack.find(x=>x.o.zoomId===id);zm&&closeModal(zm,true);SFX.ok();
+   if(id===16){discard(16);reveal(33,{quiet:true});reveal(5,{quiet:true});success('딸깍! 진열장이 열렸다.','유리 문 안쪽 벨벳 위, 손님 시계들 사이에 할머니의 회중시계(33)와 나비 모양 태엽 열쇠(5)가 놓여 있다.',[33,5])}
+   if(id===44){discard(44);reveal(7,{quiet:true});success('철컥! 금고가 열렸다.','천에 곱게 싸인 놋쇠 진자(7). 할아버지 글씨 쪽지: ‘이제 시계한테 심장을 돌려주거라.’',[7])}
+   autoDiscard();renderTable();save();think();return}
+  api.shake();api.v='';closeModal(m,true);penalty(2,`${id}번 자물쇠`)})}
+function success(title,text,ids){const body=el(`<div><div class="banner">${title}</div><p style="font-size:16px;line-height:1.65">${text}</p><div class="pick">${ids.map(i=>`<button class="tb" data-i="${i}">${cardFace(i,'thumb')}</button>`).join('')}</div><button class="btn pri" style="width:100%;margin-top:12px" data-act="ok">탁자로</button></div>`);
+ const m=openModal({title,body,narrow:true});body.querySelector('[data-act=ok]').onclick=()=>closeModal(m);body.querySelectorAll('.tb').forEach(b=>b.onclick=()=>{closeModal(m,true);zoom(+b.dataset.i)})}
+function searchModal(){const body=el(`<div><p style="margin:0 0 4px;line-height:1.6">그림 속에서 찾은 번호를 넣자. 펼쳐 둔 카드 그림 어딘가에 작게 숨어 있다.</p>${keypad(2,'찾기')}</div>`);
+ const m=openModal({title:'🔍 번호 찾기',body,ref:true});const msg=body.querySelector('.msg');
+ bindKeypad(body,m,2,(v,api)=>{if(!v){msg.textContent='번호를 넣자.';return}const n=+v;
+  const visible=Object.entries(CARDS).some(([pid,c])=>has(+pid)&&[...(c.hidden||[]),...(c.chips||[])].some(h=>h.n===n));
+  if(has(n)){msg.textContent=`${n}번 카드는 이미 펼쳤다.`;api.v='';return}
+  if(visible){closeModal(m,true);reveal(n);zoom(n,`숨은 번호 ${n}을 찾았다!`);return}
+  api.shake();msg.textContent=`${v}… 그런 번호는 안 보인다. 카드 그림을 더 자세히 보자.`;api.v=''})}
+/* ================= CLOCK MACHINE ================= */
+function clockModal(id){const tgt=CLOCKS[id];let h=12,mi=0;const F=id===52;
+ const body=el(`<div class="clockm"><p style="margin:0;text-align:center;line-height:1.6">${F?'괘종시계 바늘을 맞추자. 맞으면 종이 울릴 것이다.':'자물쇠 바늘을 맞추고 가운데를 누르자.'}<br><small style="color:#b8a27a">바늘을 끌거나 아래 단추로 돌려요. 긴 바늘이 12를 지나면 짧은 바늘도 따라 움직여요.</small></p>
+ <svg viewBox="0 0 200 200" aria-label="시계"><circle cx="100" cy="100" r="96" fill="${F?'#3a2a1a':'#a8823a'}"/><circle cx="100" cy="100" r="88" fill="${F?'#2e2a22':'#efe2c0'}"/><g class="nums"></g><line class="hh" x1="100" y1="100" x2="100" y2="52" stroke="${F?'#e8c870':'#1a1a1a'}" stroke-width="9" stroke-linecap="round"/><line class="mh2" x1="100" y1="100" x2="100" y2="24" stroke="${F?'#f3dfa0':'#1a1a1a'}" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="100" r="9" fill="${F?'#e8c870':'#5a3a10'}"/></svg>
+ <div class="readout">지금: <b class="ro"></b></div>
+ <div class="ctl"><div class="grp"><button data-c="h-" aria-label="짧은 바늘 뒤로">−</button><span>짧은 바늘</span><button data-c="h+" aria-label="짧은 바늘 앞으로">+</button></div><div class="grp"><button data-c="m-" aria-label="긴 바늘 뒤로">−</button><span>긴 바늘</span><button data-c="m+" aria-label="긴 바늘 앞으로">+</button></div></div>
+ <div class="msg"></div><button class="btn ${F?'pri':'g'}" data-c="go" style="min-width:220px">${F?'🔔 이 시각으로 맞춘다':'● 가운데를 누른다'}</button></div>`);
+ const m=openModal({title:`✋ ${id}번 · ${CARDS[id].t}`,body,ref:true});
+ const svg=body.querySelector('svg'),g=svg.querySelector('.nums');
+ for(let i=0;i<60;i++){const a=i*6*Math.PI/180,r1=86,r2=i%5?82:78;g.insertAdjacentHTML('beforeend',`<line x1="${100+Math.sin(a)*r1}" y1="${100-Math.cos(a)*r1}" x2="${100+Math.sin(a)*r2}" y2="${100-Math.cos(a)*r2}" stroke="${F?'#a89060':'#6a5030'}" stroke-width="${i%5?1:2.2}"/>`)}
+ for(let i=1;i<=12;i++){const a=i*30*Math.PI/180;g.insertAdjacentHTML('beforeend',`<text x="${100+Math.sin(a)*66}" y="${100-Math.cos(a)*66+7}" text-anchor="middle" font-size="20" font-weight="700" fill="${F?'#e8d6a0':'#2a1a0a'}" font-family="Georgia,serif">${i}</text>`)}
+ const hh=svg.querySelector('.hh'),mh=svg.querySelector('.mh2'),ro=body.querySelector('.ro'),msg=body.querySelector('.msg');
+ const upd=()=>{hh.setAttribute('transform',`rotate(${(h%12)*30+mi*.5} 100 100)`);mh.setAttribute('transform',`rotate(${mi*6} 100 100)`);ro.textContent=`${h}시 ${String(mi).padStart(2,'0')}분`;SFX.tick()};
+ const addM=d=>{mi+=d;while(mi>=60){mi-=60;h=h%12+1}while(mi<0){mi+=60;h=(h+10)%12+1}};
+ const addH=d=>{h=((h-1+d)%12+12)%12+1};
+ body.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=b.dataset.c;if(c==='go')return check();if(c==='h+')addH(1);if(c==='h-')addH(-1);if(c==='m+')addM(5);if(c==='m-')addM(-5);upd()});
+ let dragHand=null;
+ const ang=e=>{const r=svg.getBoundingClientRect();const x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;return (Math.atan2(x,-y)*180/Math.PI+360)%360};
+ svg.addEventListener('pointerdown',e=>{const a=ang(e);const ha=((h%12)*30+mi*.5)%360,ma=mi*6;const r=svg.getBoundingClientRect();const dist=Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)/(r.width/2);
+  const dd=(p,q)=>{const x=Math.abs(p-q)%360;return Math.min(x,360-x)};const dh=dd(a,ha),dm=dd(a,ma);dragHand=(dist<0.5&&dh<40)||(dh+12<dm)?'h':'m';try{svg.setPointerCapture(e.pointerId)}catch(_){}move(e)});
+ const move=e=>{if(!dragHand)return;const a=ang(e);if(dragHand==='m'){const nm=Math.round(a/30)*5%60;let diff=nm-mi;if(diff<-30)diff+=60;if(diff>30)diff-=60;if(diff)addM(diff)}else{let nh=Math.round((a-mi*.5)/30);nh=((nh%12)+12)%12;h=nh===0?12:nh}upd()};
+ svg.addEventListener('pointermove',move);svg.addEventListener('pointerup',()=>dragHand=null);svg.addEventListener('pointercancel',()=>dragHand=null);
+ upd();
+ function check(){if(h===tgt.h&&mi===tgt.m){S.solved[id]=true;save();closeModal(m,true);const zm=stack.find(x=>x.o.zoomId===id);zm&&closeModal(zm,true);
+   if(id===36){SFX.ok();discard(31);discard(36);reveal(48,{quiet:true});success('딸깍— 문이 열렸다.','7시 30분. 할아버지가 매일 셔터를 내리던 시각. 문 너머로 할아버지 냄새가 난다.',[48]);autoDiscard();renderTable();save();think()}
+   else{discard(52);renderTable();save();ending()}
+   return}
+  h=12;mi=0;upd();closeModal(m,true);penalty(1,F?'…종이 울리지 않는다':'철컥, 바늘이 12시로')}}
+/* ================= TAPE MACHINE ================= */
+function tapeModal(id){let sp=0,playing=false,line=0,timer=null;
+ const body=el(`<div class="tape"><div class="deck"><div class="screen"><img src="${IMG('grandpa')}" alt="할아버지"><div class="sub">테이프가 들어 있다. ▶ 재생을 누르자.</div></div><div class="reels"><i></i><i></i></div>
+ <div style="text-align:center;font-size:13px;color:#bbb;margin-bottom:6px">속도 손잡이</div><div class="knob"><button data-s="0">느리게</button><button data-s="1">보통</button><button data-s="2">빠르게</button></div>
+ <div class="deckbtns"><button class="btn pri" data-a="play">▶ 재생</button><button class="btn" data-a="stop">■ 정지</button><button class="btn" data-a="next" hidden>다음 ▸</button></div></div></div>`);
+ const m=openModal({title:`✋ ${id}번 · 녹음기`,body,ref:true,machine:45,onClose:()=>{clearTimeout(timer)},onGone:()=>{clearTimeout(timer);autoDiscard();renderTable();think()}});
+ const sub=body.querySelector('.sub'),scr=body.querySelector('.screen'),reels=body.querySelector('.reels'),nb=body.querySelector('[data-a=next]');
+ const knob=()=>body.querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('on',+b.dataset.s===sp));knob();
+ function stop(){playing=false;clearTimeout(timer);reels.className='reels';scr.classList.remove('on');nb.hidden=true}
+ function play(){ac();playing=true;reels.className='reels spin s'+sp;
+  if(sp!==1){scr.classList.remove('on');sub.className='sub '+(sp?'fast':'slow');sub.textContent=sp===0?'어…… 어어……… 야아아……… 하알……… 아아…… 버어……':'얘야할아버지다이걸듣고있다면삐리릭수수께끼를반쯤은삐릭삐릭';
+   if(sp===0){tone(90,1.4,'sawtooth',.05);tone(70,1.6,'sawtooth',.04,.6)}else{for(let i=0;i<10;i++)tone(1400+Math.random()*900,.05,'square',.03,i*.07)}
+   timer=setTimeout(()=>{if(!playing)return;stop();sub.className='sub';sub.textContent=sp===0?'…소리가 축 늘어져서 하나도 못 알아듣겠다. 속도를 바꿔 볼까?':'…앵앵거려서 하나도 못 알아듣겠다. 속도를 바꿔 볼까?'},2600);return}
+  scr.classList.add('on');sub.className='sub';line=0;nb.hidden=false;step()}
+ function step(){if(!playing)return;clearTimeout(timer);if(line>=TAPE.length){stop();sub.textContent='(찰칵. 테이프가 끝났다.) 들은 내용은 수첩에 적어 두었다.';finish();return}
+  sub.textContent=TAPE[line];tone(300,.05,'sine',.02);line++;timer=setTimeout(step,Math.max(2800,TAPE[line-1].length*95))}
+ function finish(){if(!S.solved.tape){S.solved.tape=true;addNote('tape');save();SFX.ok();toast('📒 할아버지 말씀을 수첩에 적었다');think()}}
+ body.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{sp=+b.dataset.s;knob();SFX.click();if(playing){stop();play()}});
+ body.querySelector('[data-a=play]').onclick=()=>{stop();play()};body.querySelector('[data-a=stop]').onclick=()=>{stop();sub.className='sub';sub.textContent='정지.'};nb.onclick=()=>step()}
+/* ================= LENS ================= */
+function setupLens(art,id,onRead){const c=CARDS[id],L=c.lens,Z=3.4;
+ const lens=el(`<div class="lens" role="slider" aria-label="루페"><div class="lin"></div></div>`);const lin=lens.querySelector('.lin');
+ const tip=el(`<div class="lenstip">루페를 끌어 보세요</div>`);
+ art.appendChild(lens);if(!S.lens[L.key])art.appendChild(tip);
+ let px=S.lens[L.key]?L.x:22,py=S.lens[L.key]?L.y:84;
+ const build=()=>{const W=art.clientWidth,H=art.clientHeight;lin.style.width=W+'px';lin.style.height=H+'px';lin.style.containerType='inline-size';lin.innerHTML=`<img src="${IMG(c.img)}" style="width:100%;height:100%;object-fit:cover;display:block">${c.ov()}`};
+ const place=()=>{const W=art.clientWidth,H=art.clientHeight,lw=lens.clientWidth;lens.style.left=px+'%';lens.style.top=py+'%';const cx=px/100*W,cy=py/100*H;lin.style.transform=`translate(${lw/2-cx*Z}px,${lw/2-cy*Z}px) scale(${Z})`;
+  if(!S.lens[L.key]&&Math.abs(px-L.x)<9&&Math.abs(py-L.y)<6){S.lens[L.key]=1;addNote(L.key);save();SFX.ok();tip.remove();setTimeout(()=>{toast('📒 읽은 글씨를 수첩에 적었다');onRead&&onRead();think()},900)}};
+ requestAnimationFrame(()=>{build();place()});
+ let drag=false,gx=0,gy=0;
+ lens.addEventListener('pointerdown',e=>{drag=true;try{lens.setPointerCapture(e.pointerId)}catch(_){}const r=art.getBoundingClientRect();gx=e.clientX-(r.left+px/100*r.width);gy=e.clientY-(r.top+py/100*r.height);e.preventDefault()},{passive:false});
+ lens.addEventListener('pointermove',e=>{if(!drag)return;const r=art.getBoundingClientRect();px=Math.max(5,Math.min(95,(e.clientX-gx-r.left)/r.width*100));py=Math.max(5,Math.min(95,(e.clientY-gy-r.top)/r.height*100));place()});
+ lens.addEventListener('pointerup',()=>drag=false);lens.addEventListener('pointercancel',()=>drag=false)}
+/* ================= ENDING ================= */
+function ending(){S.ended=true;save();think();const FAST=window.__FAST;
+ const body=el(`<div style="text-align:center"><img class="endimg" src="${IMG('gclock')}" alt="" style="max-width:220px"><div class="dong"></div><p style="font-size:16px;line-height:1.7">10시 20분. 바늘이 맞물리는 소리. 진자가 흔들리기 시작한다.</p></div>`);
+ const m=openModal({title:'괘종시계',body,narrow:true,noBg:true,noEsc:true});m.ov.querySelector('[data-a=close]').hidden=true;
+ const dong=body.querySelector('.dong');let k=0;
+ const ring=()=>{k++;dong.textContent=k+'번째 종 — 뎅';SFX.bell();if(k<10)setTimeout(ring,FAST?60:850);else setTimeout(final,FAST?100:1500)};setTimeout(ring,FAST?50:700);
+ function final(){closeModal(m,true);const left=S.left;const hintN=Object.values(S.hints).reduce((a,b)=>a+b,0);
+  const stars=left>=15*60000&&hintN<=4?3:left>0?2:1;
+  const b2=el(`<div class="story" id="endingBox"><div class="banner">열 번째 종소리와 함께, 괘종시계 아래 칸 작은 문이 스르륵 열렸다.</div>
+  <img class="endimg" src="${IMG('ending')}" alt="할아버지의 마지막 시계">
+  <div class="letter pen">얘야.<br>평생 남의 시계만 고치며 살았는데, 이건 처음으로 내 마음대로 만든 시계다.<br>네 시간이 빨리 가도, 느리게 가도 괜찮다. 고장 나면 언제든 열어 보거라. 안에 할미랑 내가 있다.<br>생일 축하한다. — 할아버지</div>
+  <p>자정. 골목 끝에서 트럭 소리가 들린다. 반장님이 문을 두드린다. “다 챙기셨어요?”<br>나는 손목에 시계를 찼다. 똑딱. 새 시계가 가기 시작했다.</p>
+  <div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div>
+  <div class="stat"><span>${left>=0?'남은 시간 '+fmt(left):'넘긴 시간 '+fmt(left)}</span><span>벌칙 ${S.pen}번</span><span>도움말 ${hintN}번</span></div>
+  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" data-a="look">탁자 둘러보기</button><button class="btn pri" data-a="again">처음부터 다시</button></div></div>`);
+  const m2=openModal({title:'엔딩 — 할아버지의 마지막 시계',body:b2,noBg:true});SFX.bell(0);SFX.bell(.5);
+  b2.querySelector('[data-a=look]').onclick=()=>closeModal(m2);b2.querySelector('[data-a=again]').onclick=()=>{localStorage.removeItem(KEY);location.reload()}}}
+/* ================= THOUGHT (diegetic next step) ================= */
+function goal(){const T=onTable;
+ if(S.ended)return '할아버지, 고마워요. 이 시계, 오래오래 찰게요.';
+ if(!S.started)return '';
+ if(!has(3))return '할아버지는 셔터 열쇠를 늘 우편함에 넣어 두셨지. 셔터 카드를 눌러 우편함을 보자.';
+ if(!has(13))return '이 열쇠 꾸러미로 셔터를 열자. 열쇠(파랑 3)를 셔터(빨강 10) 위로 끌어다 놓자.';
+ if(has(52)&&!solved(52))return '청혼한 시각… 할머니 일기장의 종소리, 그리고 회중시계 뚜껑의 글씨.';
+ if(has(47)&&has(5))return '진자는 달았다. 이제 태엽 열쇠(5)로 태엽을 감자.';
+ if(has(7)&&!has(47))return '진자를 괘종시계에 걸자. 진자(7)를 괘종시계(40)에.';
+ if(has(36)&&!solved(36))return '‘가게 문 닫는 시각’… 맨 처음 본 셔터 간판에 적혀 있었지. 수첩에도 있다.';
+ if(T(4)&&T(41))return '이 테이프, 할아버지 녹음기에 넣어 보자. 테이프(4)를 녹음기(41)에.';
+ if(T(45)&&!solved('tape'))return '녹음기 카드를 눌러 재생해 보자. 소리가 이상하면 속도 손잡이를…';
+ if(T(28)&&!S.lens.wrist)return '루페를 끌어서 손목시계 뒤 한가운데에 대 보자.';
+ if(T(39)&&!S.lens.pocket)return '루페를 끌어서 회중시계 아래쪽 작은 글씨에 대 보자.';
+ if(has(16)&&!solved(16)&&!has(21)&&S.seen.includes(16))return '‘손님들 찾으러 오는 순서’… 할아버지 장부가 작업대 어딘가 있을 텐데.';
+ if(has(16)&&!solved(16)&&has(21))return '장부의 날짜순으로 진열장 시계들의 짧은 바늘을 읽어 보자.';
+ if(has(4)&&!has(41))return '테이프를 들을 녹음기… 할아버지 작업대에 있었다.';
+ if(T(13)&&!has(19)&&S.seen.includes(13)&&[40,31,16,24].filter(has).length>=2)return '계산대 서랍 앞에 손톱자국 같은 숫자가 있었던 것 같은데… 🔍 번호 찾기.';
+ if(T(48)&&!has(26)&&S.seen.includes(48))return '할머니 일기장… 책장의 책등에 작은 번호가 있을 거다.';
+ if(solved('tape')&&!has(28)&&has(22)&&has(6))return '할아버지 말씀: 금고 번호는 내 손목시계 뒤에. 루페(6)를 손목시계(22)에 대 보자.';
+ if(S.lens.wrist&&has(44)&&!solved(44))return '금고 번호는 내가 태어난 날. 11월 28일.';
+ if(has(44)&&!solved(44)&&!solved('tape'))return '금고 번호… 할아버지가 어딘가 남겨 두셨을 텐데. 테이프를 들어 봐야겠다.';
+ if(has(33)&&!has(39)&&has(6))return '회중시계 뚜껑 아래 개미만 한 글씨… 루페(6)를 대 보자.';
+ if(has(40)&&!has(7)&&solved('tape')&&!has(48))return '진자는 안쪽 방 금고에 있다고 하셨지. 안쪽 방 문부터 열자.';
+ const unseen=S.table.map(t=>t.id).find(i=>!S.seen.includes(i));
+ if(unseen)return `새로 나온 카드가 있다. ${unseen}번 카드를 눌러 자세히 보자.`;
+ const unopened=S.rev.flatMap(n=>(CARDS[n].chips||[]).map(c=>c.n)).filter(n=>!has(n));
+ if(unopened.length)return `아직 펼치지 않은 번호표가 있다. (${unopened.slice(0,3).join(', ')}번)`;
+ return '카드들을 하나씩 다시 읽어 보자. 막히면 카드를 눌러 💡 도움말.'}
+let lastThought=null;function think(){const t=goal();if(t!==lastThought){lastThought=t;const th=$('#thought');$('#thoughtT').textContent=t;th.classList.remove('pop');void th.offsetWidth;th.classList.add('pop')}}
+/* ================= TIMER ================= */
+let lastT=performance.now();
+function tick(){const now=performance.now();const dt=now-lastT;lastT=now;if(S.started&&!S.ended&&!document.hidden&&!stack.some(m=>m.o.pause))S.left-=dt;
+ const tm=$('#timer');tm.textContent=fmt(S.left);tm.classList.toggle('low',S.left<5*60000&&S.left>=0);tm.classList.toggle('over',S.left<0);
+ if(S.left<0&&!S.overShown&&S.started&&!S.ended){S.overShown=true;save();const body=el(`<div><p style="font-size:16px;line-height:1.7">자정이다. 골목에 트럭이 섰다.<br>철거 업체 반장님이 고개를 들이민다. “아이고, 할아버님 손주구나. …천천히 보세요. 저희는 차에서 기다릴게요.”</p><p style="color:#c9b48a">시간이 지나도 계속할 수 있어요. 지금부터는 넘긴 시간이 표시돼요.</p><button class="btn pri" data-act="ok" style="width:100%">고맙습니다</button></div>`);const m=openModal({title:'자정',body,narrow:true});body.querySelector('button').onclick=()=>closeModal(m)}}
+setInterval(()=>{tick();if(S.started&&!S.ended&&Math.random()<.05)save()},250);
+document.addEventListener('visibilitychange',()=>{lastT=performance.now();save()});
+/* ================= MENUS ================= */
+function noteModal(){openModal({title:'📒 수첩',body:el(`<div>${notesHTML()}</div>`),ref:true})}
+function discModal(){const body=el(`<div>${S.disc.length?`<p style="margin:0 0 8px;color:#b8a27a">다 쓴 카드들. 눌러서 다시 볼 수 있다.</p><div class="pick">${S.disc.map(i=>`<button class="tb" data-i="${i}">${cardFace(i,'thumb')}</button>`).join('')}</div>`:'<p>아직 버린 카드가 없다. 다 쓴 카드는 저절로 여기로 온다.</p>'}</div>`);
+ const m=openModal({title:'🗂 버린 카드',body,ref:true});body.querySelectorAll('.tb').forEach(b=>b.onclick=()=>{closeModal(m,true);zoom(+b.dataset.i)})}
+function menuModal(){const body=el(`<div class="menu"><button class="btn" data-a="snd">${muted?'🔇 소리 켜기':'🔊 소리 끄기'}</button><button class="btn" data-a="tidy">🧹 탁자 카드 가지런히</button><button class="btn" data-a="how">❔ 노는 법 다시 보기</button><button class="btn" data-a="reset">↺ 처음부터 다시</button></div>`);
+ const m=openModal({title:'메뉴',body,narrow:true});
+ body.querySelector('[data-a=snd]').onclick=()=>{muted=!muted;localStorage.setItem(KEY+'-mute',muted?'1':'');closeModal(m)};
+ body.querySelector('[data-a=tidy]').onclick=()=>{closeModal(m);reflow()};
+ body.querySelector('[data-a=how]').onclick=()=>{closeModal(m,true);howModal()};
+ body.querySelector('[data-a=reset]').onclick=()=>{closeModal(m,true);const b=el(`<div><p>지금까지 한 것이 모두 지워져요. 처음부터 다시 할까요?</p><div style="display:flex;gap:10px"><button class="btn" data-a="no" style="flex:1">아니요</button><button class="btn pri" data-a="yes" style="flex:1">처음부터</button></div></div>`);const c=openModal({title:'처음부터 다시',body:b,narrow:true});b.querySelector('[data-a=no]').onclick=()=>closeModal(c);b.querySelector('[data-a=yes]').onclick=()=>{localStorage.removeItem(KEY);location.reload()}}}
+function howModal(){openModal({title:'노는 법',narrow:true,body:el(`<div style="line-height:1.75;font-size:15px"><p><b style="color:#ff9a8a">빨간 번호</b> 장소·물건 &nbsp; <b style="color:#8ab8ff">파란 번호</b> 들고 다니는 물건 — 파랑을 빨강 위로 끌어다 놓으면 <b>두 번호를 더한 카드</b>가 나와요. 틀린 조합은 2분이 줄어요.</p><p><b style="color:#f3c84a">노란 카드</b> 번호 자물쇠 — 네 자리 번호를 넣어요.</p><p><b style="color:#7ad6a0">초록 카드</b> 기계 — 직접 만져서 조작해요.</p><p><b>그림 속 번호표</b>는 눌러서 펼치고, 그림에 <b>몰래 숨은 번호</b>는 🔍 번호 찾기에 넣어요.</p><p>다 쓴 카드는 🗂 버린 카드로 가요. 중요한 단서는 📒 수첩에 저절로 적혀요. 막히면 카드를 눌러 💡 도움말.</p></div>`)})}
+$('#bSearch').onclick=()=>{if(S.started&&!S.ended)searchModal();else if(S.ended)toast('이미 할아버지의 시계를 찾았다.')};$('#bNote').onclick=()=>noteModal();$('#bDisc').onclick=()=>discModal();$('#bMenu').onclick=()=>menuModal();
+/* ================= START ================= */
+function intro(){const body=el(`<div class="story"><img class="por2" src="${IMG('grandpa')}" alt="할아버지">
+ <p>11월 28일 밤 11시. 을지로 골목 끝, 할아버지의 시계방 ‘정시당’ 앞.</p>
+ <p>할아버지가 돌아가신 지 한 달. 건물이 팔려서, <b>자정</b>이 되면 철거 업체가 가게 물건을 모두 실어 간다.</p>
+ <p>그런데 오늘 아침, 할아버지 이름으로 편지 한 통이 왔다.</p>
+ <div class="letter pen">얘야, 이 편지가 갔다면 내 시간이 다 된 게다.<br>가게 어딘가에 너한테 줄 마지막 시계를 숨겨 두었다. 늘 하던 대로, 수수께끼로.<br>열쇠는… 늘 거기 있지? — 할아버지가</div>
+ <p>자정까지 <b>60분</b>. 할아버지의 마지막 수수께끼를 풀자.</p>
+ <button class="btn pri" style="width:100%" data-a="go">가게 앞으로 →</button></div>`);
+ const m=openModal({title:'시작 — 할아버지의 편지',body,narrow:true,noBg:true,pause:true,onClose:begin});body.querySelector('[data-a=go]').onclick=()=>closeModal(m)}
+function begin(){if(S.started)return;S.started=true;lastT=performance.now();reveal(10);save();think()}
+function fitVV(){try{const h=(window.visualViewport&&window.visualViewport.height)||innerHeight;document.documentElement.style.setProperty('--app-h',Math.round(h)+'px')}catch(e){}}
+function boot(){fitVV();setCW();muted=!!localStorage.getItem(KEY+'-mute');const sv=load();Object.assign(S,newState());if(sv&&sv.started)$('#bCont').hidden=false;
+ $('#bStart').onclick=()=>{unlockAudio();localStorage.removeItem(KEY);Object.assign(S,newState());$('#title').remove();armGuard();renderTable();intro()};
+ $('#bCont').onclick=()=>{unlockAudio();Object.assign(S,newState(),sv);$('#title').remove();armGuard();lastT=performance.now();renderTable();think();if(!S.started)intro()};
+ renderTable();tick()}
+let rT;function onView(){clearTimeout(rT);rT=setTimeout(()=>{fitVV();const o=cw();setCW();if(o!==cw())reflow();else renderTable()},120)}
+addEventListener('resize',onView);if(window.visualViewport){visualViewport.addEventListener('resize',onView);visualViewport.addEventListener('scroll',()=>{document.documentElement.style.setProperty('--app-h',Math.round(visualViewport.height)+'px')})}
+document.addEventListener('touchmove',e=>{if(e.target.closest&&e.target.closest('.card.drag,.lens,.clockm svg'))e.preventDefault()},{passive:false});
+window.__G={S,CARDS,stack,goal};
+boot();
+</script>
+</body></html>

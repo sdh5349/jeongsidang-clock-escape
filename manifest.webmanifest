@@ -1,0 +1,12 @@
+{
+  "name": "정시당 시계방 — 멈춘 시간의 열쇠",
+  "short_name": "정시당 시계방",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f0b08",
+  "theme_color": "#0f0b08",
+  "orientation": "any",
+  "icons": [
+    { "src": "assets/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+  ]
+}
