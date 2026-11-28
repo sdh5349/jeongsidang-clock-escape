@@ -50,7 +50,10 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 @keyframes enter{from{transform:translateY(-40px) scale(.7) rotate(8deg);opacity:0}}
 .cf{position:relative;border-radius:10px;background:var(--paper);color:var(--ink);overflow:hidden;box-shadow:0 6px 16px #0008;border:3px solid var(--c,#777)}
 .cf .art{position:relative;aspect-ratio:3/4;overflow:hidden;container-type:inline-size;background:#222}
-.cf .art>img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
+.cf .art .artin{position:absolute;left:0;top:0;width:100%;height:100%}
+.cf .art .artin>img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
+.cf.full .art{touch-action:none;cursor:zoom-in}
+.cf.full .art.zoomed{cursor:grab}
 .cf .num{position:absolute;left:6px;top:6px;min-width:30px;height:30px;padding:0 6px;border-radius:16px;background:var(--c);color:#fff;font-weight:900;font-size:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px #0009;border:2px solid #fff;z-index:3}
 .cf .ttl{font-weight:800;font-size:13px;padding:5px 7px 6px;line-height:1.25;background:var(--paper);border-top:3px solid var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .c-red{--c:var(--red)}.c-blue{--c:var(--blue)}.c-green{--c:var(--green)}.c-yellow{--c:var(--yellow)}.c-gray{--c:var(--gray)}
@@ -69,7 +72,6 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 @keyframes pulse{50%{box-shadow:0 0 0 6px #f7e7c055,0 1px 4px #000c}}
 button.chip{cursor:pointer}
 .ov-el{position:absolute;pointer-events:none}
-.hid{position:absolute;pointer-events:none;font-family:Georgia,"Nanum Myeongjo",serif;font-weight:700;transform:translate(-50%,-50%)}
 .paperart{position:absolute;inset:0;background:#efe2c4 repeating-linear-gradient(#efe2c4 0 7.6cqw,#d9c8a5 7.6cqw 7.9cqw);padding:9cqw 6cqw;color:#2d2212}
 #thought{position:fixed;left:0;right:0;bottom:0;height:var(--bar);display:flex;align-items:center;gap:10px;padding:6px calc(14px + var(--safe-r)) calc(6px + var(--safe-b)) calc(14px + var(--safe-l));background:linear-gradient(#0f0b08d0,#0f0b08);border-top:1px solid #3a2e22;z-index:20}
 #thought .who{flex:none;font-size:12px;color:var(--gold);font-weight:800;border:1px solid #5a4a30;border-radius:8px;padding:3px 7px}
@@ -156,7 +158,7 @@ button.chip{cursor:pointer}
 .lens::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff4,transparent 40%);pointer-events:none}
 .lenstip{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);background:#000b;color:#fff;font-size:12px;padding:3px 8px;border-radius:6px;white-space:nowrap;z-index:6;pointer-events:none}
 .engr{position:absolute;transform:translate(-50%,-50%);text-align:center;font-family:Georgia,"Nanum Myeongjo",serif;font-weight:700;line-height:1.25;pointer-events:none;white-space:nowrap}
-#title{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);background:#000 url(assets/interior.jpg) center/cover;touch-action:manipulation}
+#title{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);background:#000 url(assets/interior.jpg?v=2) center/cover;touch-action:manipulation}
 #title::before{content:"";position:absolute;inset:0;background:linear-gradient(#000a,#000d);backdrop-filter:blur(3px)}
 .tbox{position:relative;text-align:center;padding:20px;max-width:560px}
 .tbox .por{width:150px;height:200px;object-fit:cover;border-radius:12px;border:4px solid #f3e8d2;box-shadow:0 10px 30px #000;transform:rotate(-3deg)}
@@ -224,7 +226,7 @@ button.chip{cursor:pointer}
 <script>
 "use strict";
 /* ================= DATA ================= */
-const IMG=n=>`assets/${n}.jpg`;
+const IMG=n=>`assets/${n}.jpg?v=2`;
 const TOTAL=60*60*1000;
 const CODES={16:'7294',44:'1128'};
 const CLOCKS={36:{h:7,m:30},52:{h:10,m:20}};
@@ -245,10 +247,10 @@ const CARDS={
  tut:'<b>파란 번호는 ‘물건’</b>이에요. 빨간 번호 카드 위로 끌어다 놓으면 두 번호를 더한 카드가 나와요. 끌기 어려우면 아래 <b>합치기</b>를 눌러요.',
  hints:()=>['열쇠는 어디에 쓰는 걸까? 잠긴 건 셔터다.','이 카드(파랑 3)를 셔터(빨강 10)에 합치자.','10 + 3 = 13.']},
 13:{c:'red',t:'가게 안',img:'interior',chips:[{n:40,x:33,y:30,l:'괘종시계'},{n:31,x:76,y:44,l:'안쪽 방 문'},{n:16,x:47,y:63,l:'진열장'},{n:24,x:86,y:60,l:'작업대'}],
- hidden:[{n:19,x:21.5,y:61.8,s:'font-size:3.3cqw;color:#e6c890;opacity:.75;transform:translate(-50%,-50%) rotate(-4deg);letter-spacing:.2cqw'}],
+ hidden:[{n:19}],
  txt:'셔터가 덜컹 올라갔다. 똑딱, 똑딱… 벽마다 시계 소리. 그런데 저 큰 괘종시계만 멈춰 있다.\n할아버지는 손님들 몰래 계산대 서랍 앞에 손톱으로 숫자를 긁어 두곤 하셨다.',
- tut:'<b>숨은 번호</b> — 그림 속에 번호가 몰래 숨어 있기도 해요. 찾으면 위쪽 <b>🔍 번호 찾기</b>에 입력하세요. 틀려도 괜찮아요.',
- hints:()=>has(19)?['이 방의 번호는 다 찾았다. 펼친 카드들을 하나씩 살펴보자.']:['그림 속 번호표 네 개 말고도 하나가 더 숨어 있다. 왼쪽 아래 계산대를 잘 보자.','계산대 서랍 손잡이 바로 위에 작게 긁힌 숫자가 있다.','숨은 번호는 19. 🔍 번호 찾기에 19를 넣자.']},
+ tut:'<b>숨은 번호</b> — 그림 속에 번호가 몰래 숨어 있기도 해요. 그림을 두 번 누르거나 손가락을 벌리면 크게 볼 수 있어요. 찾으면 위쪽 <b>🔍 번호 찾기</b>에 입력하세요. 틀려도 괜찮아요.',
+ hints:()=>has(19)?['이 방의 번호는 다 찾았다. 펼친 카드들을 하나씩 살펴보자.']:['번호표 네 개만이 다는 아닌 것 같다. 가게 안을 천천히 다시 보자.','서랍 손잡이 근처 나뭇결이 이상하다. 손톱으로 긁힌 자국 같다.','서랍 앞면에 작게 19가 긁혀 있다. 🔍 번호 찾기에 19를 넣자.']},
 19:{c:'red',t:'계산대 서랍',img:'drawer',chips:[{n:4,x:69,y:64,l:'테이프'}],
  txt:'동전, 영수증, 몽당연필… 그리고 테이프 하나.\n라벨에 할아버지 글씨로 ‘손주에게’.',
  hints:()=>['서랍 속 테이프의 번호표 4를 눌러 꺼내자.','테이프는 녹음기로 들어야 한다. 녹음기는 작업대에 있다.','테이프(파랑 4) + 녹음기(빨강 41) = 45.']},
@@ -292,7 +294,7 @@ const CARDS={
  hints:()=>['루페를 끌어 시계 아래쪽, 꽃무늬 밑의 글씨에 대 보자.','큰바늘(긴 바늘)이 4 → 20분.','할머니 일기장의 ‘그날’과 합치면 괘종시계를 맞출 시각이 나온다.']},
 41:{c:'red',t:'녹음기',img:'recorder',
  txt:'할아버지가 늘 끼고 살던 녹음기. 테이프 칸이 비어 있다.\n옆 속도 손잡이가 ‘느리게’ 쪽으로 돌아가 있다.',
- hints:()=>has(4)?['테이프를 넣어 보자.','테이프(파랑 4)를 녹음기(빨강 41)에 합치자.','41 + 4 = 45.']:['넣을 테이프가 어딘가 있을 거다. 가게 안(13) 그림을 다시 보자.','계산대 서랍에 숨은 번호가 있다.','숨은 번호 19 → 서랍 속 테이프.']},
+ hints:()=>has(4)?['테이프를 넣어 보자.','테이프(파랑 4)를 녹음기(빨강 41)에 합치자.','41 + 4 = 45.']:['넣을 테이프가 어딘가 있을 거다. 가게 안(13) 그림을 다시 보자.','계산대 서랍을 천천히 다시 보자. 그림 속에 숨어 있는 번호가 있을지도 모른다.','🔍 번호 찾기에 그 번호를 넣으면 서랍이 열린다.']},
 45:{c:'green',t:'녹음기 — 할아버지 목소리',img:'recorder',machine:'tape',
  txt:'테이프를 넣었다. 딸깍.\n재생하면 할아버지 목소리가 나올 것이다.',
  tut:'<b>초록 카드는 기계</b>예요. <b>만져 보기</b>를 눌러 직접 조작해요.',
@@ -306,12 +308,12 @@ const CARDS={
  tut:'<b>초록 카드는 기계</b>예요. <b>만져 보기</b>를 눌러 직접 조작해요.',
  hints:()=>['‘가게 문 닫는 시각’ — 셔터 간판(10)을 다시 보자. 버린 카드 더미나 수첩에 있다.','영업 오전 9:00 ~ 오후 7:30.','짧은 바늘 7과 8 사이, 긴 바늘 6 → 7시 30분.']},
 48:{c:'red',t:'할아버지 방',img:'backroom',chips:[{n:50,x:15,y:38,l:'사진'},{n:44,x:20,y:68,l:'금고'}],
- hidden:[{n:26,x:41.3,y:30.5,s:'font-size:2.8cqw;color:#f0d8a4;opacity:.92;writing-mode:vertical-rl;letter-spacing:-.2cqw'}],
+ hidden:[{n:26}],
  txt:'좁은 방. 책장엔 할머니 사진, 바닥엔 초록 금고.\n할머니는 아끼는 책 등에 늘 작은 번호를 써 두셨다. 일기장도 저 책장 어딘가 꽂혀 있겠지.',
- hints:()=>has(26)?['이 방에서 찾을 건 다 찾았다.']:['책장의 책등을 하나씩 보자. 사진 액자 오른쪽.','액자 바로 오른쪽 책등에 세로로 작게 번호가 쓰여 있다.','숨은 번호 26 → 🔍 번호 찾기에 26.']},
+ hints:()=>has(26)?['이 방에서 찾을 건 다 찾았다.']:['책장을 천천히 보자. 할머니가 아끼는 책에 무언가를 남겨 두셨을지도 모른다.','사진 액자 오른쪽 책등, 빛에 살짝 바랜 글씨가 있다.','그 책등에 세로로 26이 적혀 있다. 🔍 번호 찾기에 26을 넣자.']},
 50:{c:'gray',t:'책장의 사진',img:'couple',
  txt:'1969년 봄, 정시당 앞. 젊은 할아버지와 할머니.\n사진 뒤 할머니 글씨: ‘이 사람이 내 고장 난 시간을 고쳐 줬다.’',
- hints:()=>['두 분의 이야기는 할머니 일기장에 더 있을 거다.','일기장은 이 방 책장에 숨은 번호로 꽂혀 있다.','할아버지 방(48)의 숨은 번호 26.']},
+ hints:()=>['두 분의 이야기는 할머니 일기장에 더 있을 거다.','일기장은 이 방 책장에 숨은 번호로 꽂혀 있다.','할아버지 방(48) 책장을 다시 천천히 보자. 🔍 번호 찾기가 필요할 거다.']},
 26:{c:'gray',t:'할머니의 일기장',img:'diary',
  txt:'1969년 5월, 할머니 글씨.\n“가게 문을 닫고 그이가 나를 괘종시계 앞에 세웠다. 종이 열 번 울리는 동안 아무 말도 못 하더니, 한참 뒤에야 작은 회중시계를 내밀며 말했다.\n‘뚜껑 아래를 봐요. 이 순간을 새겨 뒀어요.’\n나는 웃고 말았다. 글씨가 너무 작아서.”',
  hints:()=>['종이 열 번 → 밤 10시. 그런데 정확히 몇 분이었을까?','‘이 순간을 새겨 뒀다’ — 할머니 회중시계(33) 뚜껑 아래의 작은 글씨를 루페로.','10시 + 큰바늘 4(20분) = 10시 20분.']},
@@ -373,10 +375,47 @@ const el=h=>{const d=document.createElement('div');d.innerHTML=h.trim();return d
 function cardFace(id,mode){const c=CARDS[id];const full=mode==='full'||mode==='prev';
  let art=c.paper?'':`<img src="${IMG(c.img)}" alt="" draggable="false">`;
  art+=c.ov?c.ov():'';
- (c.hidden||[]).forEach(h=>{art+=`<div class="hid" style="left:${h.x}%;top:${h.y}%;${h.s}">${h.n}</div>`});
  (c.chips||[]).forEach(ch=>{const done=has(ch.n);const tag=mode==='full'?'button':'span';art+=`<${tag} class="chip${done?' done':''}" ${tag==='button'?`data-chip="${ch.n}" aria-label="${ch.l} ${ch.n}번 카드 펼치기"`:''} style="left:${ch.x}%;top:${ch.y}%"><b>${ch.n}</b><span>${ch.l}</span></${tag}>`});
  const after=c.after&&S.lens[c.lens.key]?`<div class="txt" style="font-weight:700;color:#5a3a10">${c.after}</div>`:'';
- return `<div class="cf c-${c.c}${full?' full':''}"><div class="art">${art}</div><div class="num">${id}</div><div class="ttl">${c.t}</div>${full?`<div class="txt">${c.txt}</div>${after}${c.tut&&mode==='full'?`<div class="tut">${c.tut}</div>`:''}`:''}</div>`}
+ return `<div class="cf c-${c.c}${full?' full':''}"><div class="art"><div class="artin">${art}</div></div><div class="num">${id}</div><div class="ttl">${c.t}</div>${full?`<div class="txt">${c.txt}</div>${after}${c.tut&&mode==='full'?`<div class="tut">${c.tut}</div>`:''}`:''}</div>`}
+
+function bindArtZoom(art){
+ if(!art||art.dataset.zoomBound)return;art.dataset.zoomBound=1;
+ const inn=art.querySelector('.artin');if(!inn)return;
+ let z=1,ox=0,oy=0,pts=new Map(),pinch0=null,pan0=null,lastTap=0,lastX=0,lastY=0,panning=false;
+ const apply=()=>{z=Math.max(1,Math.min(3.4,z));if(z<=1.02){z=1;ox=oy=0}inn.style.width=(z*100)+'%';inn.style.height=(z*100)+'%';inn.style.left=((1-z)*50)+'%';inn.style.top=((1-z)*50)+'%';inn.style.marginLeft=ox+'px';inn.style.marginTop=oy+'px';inn.style.transform='none';art.classList.toggle('zoomed',z>1)};
+ const clamp=()=>{const r=art.getBoundingClientRect(),mx=(z-1)*r.width/2,my=(z-1)*r.height/2;ox=Math.max(-mx,Math.min(mx,ox));oy=Math.max(-my,Math.min(my,oy))};
+ const zoomAt=(cx,cy,nz)=>{const r=art.getBoundingClientRect(),px=cx-r.left-r.width/2,py=cy-r.top-r.height/2,k=nz/z;ox=px-(px-ox)*k;oy=py-(py-oy)*k;z=nz;clamp();apply()};
+ const skip=e=>e.target.closest('.chip,.lens,.lenstip');
+ art.addEventListener('dblclick',e=>{if(skip(e))return;if(z>1){z=1;ox=oy=0;apply()}else zoomAt(e.clientX,e.clientY,2.4)});
+ art.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,Math.max(1,Math.min(3.4,z*Math.exp(-e.deltaY*0.002))))},{passive:false});
+ art.addEventListener('pointerdown',e=>{if(skip(e)||e.pointerType==='touch'||e.button)return;if(z<=1)return;panning=true;pan0={x:e.clientX,y:e.clientY,ox,oy};try{art.setPointerCapture(e.pointerId)}catch(_){}});
+ art.addEventListener('pointermove',e=>{if(!panning||!pan0)return;ox=pan0.ox+(e.clientX-pan0.x);oy=pan0.oy+(e.clientY-pan0.y);clamp();apply()});
+ art.addEventListener('pointerup',()=>{panning=false;pan0=null});art.addEventListener('pointercancel',()=>{panning=false;pan0=null});
+ art.addEventListener('touchstart',e=>{
+  if(skip(e))return;
+  for(const t of e.changedTouches)pts.set(t.identifier,{x:t.clientX,y:t.clientY});
+  if(pts.size===2){const[a,b]=[...pts.values()];pinch0={d:Math.hypot(a.x-b.x,a.y-b.y)||1,z,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,ox,oy};pan0=null}
+  else if(pts.size===1&&z>1){const t=[...pts.values()][0];pan0={x:t.x,y:t.y,ox,oy}}
+  if(pts.size===1){const t=e.changedTouches[0],now=performance.now();
+   if(now-lastTap<300&&Math.hypot(t.clientX-lastX,t.clientY-lastY)<32){e.preventDefault();if(z>1){z=1;ox=oy=0;apply()}else zoomAt(t.clientX,t.clientY,2.4);lastTap=0}
+   else{lastTap=now;lastX=t.clientX;lastY=t.clientY}}
+  if(z>1||pts.size===2)e.preventDefault();
+ },{passive:false});
+ art.addEventListener('touchmove',e=>{
+  for(const t of e.changedTouches)pts.set(t.identifier,{x:t.clientX,y:t.clientY});
+  if(pts.size===2&&pinch0){const[a,b]=[...pts.values()];const d=Math.hypot(a.x-b.x,a.y-b.y)||1,cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;
+   z=pinch0.z;ox=pinch0.ox;oy=pinch0.oy;zoomAt(pinch0.cx,pinch0.cy,Math.max(1,Math.min(3.4,pinch0.z*d/pinch0.d)));
+   ox+=(cx-pinch0.cx);oy+=(cy-pinch0.cy);clamp();apply();e.preventDefault()}
+  else if(pan0&&pts.size===1&&z>1){const t=[...pts.values()][0];ox=pan0.ox+(t.x-pan0.x);oy=pan0.oy+(t.y-pan0.y);clamp();apply();e.preventDefault()}
+ },{passive:false});
+ art.addEventListener('touchend',e=>{
+  for(const t of e.changedTouches)pts.delete(t.identifier);
+  pinch0=null;
+  if(pts.size===1&&z>1){const t=[...pts.values()][0];pan0={x:t.x,y:t.y,ox,oy}}else pan0=null;
+ });
+ art.addEventListener('touchcancel',()=>{pts.clear();pinch0=pan0=null});
+}
 function fmt(ms){const neg=ms<0;ms=Math.abs(ms);const s=Math.floor(ms/1000);return (neg?'+':'')+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function toast(t,ms=2200){const d=el(`<div class="toast">${t}</div>`);document.body.appendChild(d);setTimeout(()=>d.remove(),ms)}
 /* ================= GUARD (close click-through) =================
@@ -408,7 +447,7 @@ function buildRef(sheet){
  const r=el(`<aside class="ref"><div class="tabs"><button class="back" data-t="back">← 돌아가기</button><button data-t="table" class="on">탁자</button><button data-t="note">수첩</button><button data-t="disc">버린 카드</button></div><div class="rb"></div></aside>`);
  let tab='table',prev=null;const body=r.querySelector('.rb');
  function refresh(){r.querySelectorAll('.tabs button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
-  if(prev!=null){body.innerHTML=`<button class="xb" data-p="x" style="min-height:36px">← 목록</button><div class="prevbox">${cardFace(prev,'prev')}</div>`;body.querySelector('[data-p=x]').onclick=()=>{prev=null;refresh()};return}
+  if(prev!=null){body.innerHTML=`<button class="xb" data-p="x" style="min-height:36px">← 목록</button><div class="prevbox">${cardFace(prev,'prev')}</div>`;body.querySelector('[data-p=x]').onclick=()=>{prev=null;refresh()};const pa=body.querySelector('.art');if(pa&&!CARDS[prev].lens)bindArtZoom(pa);return}
   if(tab==='note'){body.innerHTML=notesHTML();return}
   const ids=tab==='table'?S.table.map(t=>t.id):S.disc.slice();
   if(!ids.length){body.innerHTML=`<p style="color:#a89474">${tab==='disc'?'아직 버린 카드가 없다.':'탁자가 비었다.'}</p>`;return}
@@ -457,7 +496,7 @@ function zoom(id,banner){if(!S.seen.includes(id)){S.seen.push(id);save();const d
  const zc=body.querySelector('.zc'),za=body.querySelector('.zact');
  function draw(){zc.innerHTML=cardFace(id,'full');
   zc.querySelectorAll('[data-chip]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const n=+b.dataset.chip;if(has(n)){toast(`${n}번 카드는 이미 펼쳤다.`);return}closeModal(m,true);reveal(n);zoom(n,`새 카드 ${n}번을 펼쳤다`)}));
-  if(c.lens)setupLens(zc.querySelector('.art'),id,()=>draw());
+  const art=zc.querySelector('.art');if(c.lens)setupLens(art,id,()=>draw());else bindArtZoom(art);
   za.innerHTML='';
   if(inDisc)za.appendChild(el(`<div class="hintbox">버린 카드 더미에서 다시 보는 중이다.</div>`));
   if(c.code&&!solved(id)&&!inDisc){const b=el(`<button class="btn y" data-act="code">🔢 번호 입력</button>`);b.onclick=()=>codeModal(id);za.appendChild(b)}
@@ -612,7 +651,7 @@ function goal(){const T=onTable;
  if(has(16)&&!solved(16)&&!has(21)&&S.seen.includes(16))return '‘손님들 찾으러 오는 순서’… 할아버지 장부가 작업대 어딘가 있을 텐데.';
  if(has(16)&&!solved(16)&&has(21))return '장부의 날짜순으로 진열장 시계들의 짧은 바늘을 읽어 보자.';
  if(has(4)&&!has(41))return '테이프를 들을 녹음기… 할아버지 작업대에 있었다.';
- if(T(13)&&!has(19)&&S.seen.includes(13)&&[40,31,16,24].filter(has).length>=2)return '계산대 서랍 앞에 손톱자국 같은 숫자가 있었던 것 같은데… 🔍 번호 찾기.';
+ if(T(13)&&!has(19)&&S.seen.includes(13)&&[40,31,16,24].filter(has).length>=2)return '계산대 서랍 손잡이 근처 나뭇결이 조금 이상했던 것 같은데… 🔍 번호 찾기.';
  if(T(48)&&!has(26)&&S.seen.includes(48))return '할머니 일기장… 책장의 책등에 작은 번호가 있을 거다.';
  if(solved('tape')&&!has(28)&&has(22)&&has(6))return '할아버지 말씀: 금고 번호는 내 손목시계 뒤에. 루페(6)를 손목시계(22)에 대 보자.';
  if(S.lens.wrist&&has(44)&&!solved(44))return '금고 번호는 내가 태어난 날. 11월 28일.';
@@ -642,7 +681,7 @@ function menuModal(){const body=el(`<div class="menu"><button class="btn" data-a
  body.querySelector('[data-a=tidy]').onclick=()=>{closeModal(m);reflow()};
  body.querySelector('[data-a=how]').onclick=()=>{closeModal(m,true);howModal()};
  body.querySelector('[data-a=reset]').onclick=()=>{closeModal(m,true);const b=el(`<div><p>지금까지 한 것이 모두 지워져요. 처음부터 다시 할까요?</p><div style="display:flex;gap:10px"><button class="btn" data-a="no" style="flex:1">아니요</button><button class="btn pri" data-a="yes" style="flex:1">처음부터</button></div></div>`);const c=openModal({title:'처음부터 다시',body:b,narrow:true});b.querySelector('[data-a=no]').onclick=()=>closeModal(c);b.querySelector('[data-a=yes]').onclick=()=>{localStorage.removeItem(KEY);location.reload()}}}
-function howModal(){openModal({title:'노는 법',narrow:true,body:el(`<div style="line-height:1.75;font-size:15px"><p><b style="color:#ff9a8a">빨간 번호</b> 장소·물건 &nbsp; <b style="color:#8ab8ff">파란 번호</b> 들고 다니는 물건 — 파랑을 빨강 위로 끌어다 놓으면 <b>두 번호를 더한 카드</b>가 나와요. 틀린 조합은 2분이 줄어요.</p><p><b style="color:#f3c84a">노란 카드</b> 번호 자물쇠 — 네 자리 번호를 넣어요.</p><p><b style="color:#7ad6a0">초록 카드</b> 기계 — 직접 만져서 조작해요.</p><p><b>그림 속 번호표</b>는 눌러서 펼치고, 그림에 <b>몰래 숨은 번호</b>는 🔍 번호 찾기에 넣어요.</p><p>다 쓴 카드는 🗂 버린 카드로 가요. 중요한 단서는 📒 수첩에 저절로 적혀요. 막히면 카드를 눌러 💡 도움말.</p></div>`)})}
+function howModal(){openModal({title:'노는 법',narrow:true,body:el(`<div style="line-height:1.75;font-size:15px"><p><b style="color:#ff9a8a">빨간 번호</b> 장소·물건 &nbsp; <b style="color:#8ab8ff">파란 번호</b> 들고 다니는 물건 — 파랑을 빨강 위로 끌어다 놓으면 <b>두 번호를 더한 카드</b>가 나와요. 틀린 조합은 2분이 줄어요.</p><p><b style="color:#f3c84a">노란 카드</b> 번호 자물쇠 — 네 자리 번호를 넣어요.</p><p><b style="color:#7ad6a0">초록 카드</b> 기계 — 직접 만져서 조작해요.</p><p><b>그림 속 번호표</b>는 눌러서 펼치고, 그림에 <b>몰래 숨은 번호</b>는 🔍 번호 찾기에 넣어요. 그림을 두 번 누르거나 손가락을 벌리면 크게 볼 수 있어요.</p><p>다 쓴 카드는 🗂 버린 카드로 가요. 중요한 단서는 📒 수첩에 저절로 적혀요. 막히면 카드를 눌러 💡 도움말.</p></div>`)})}
 $('#bSearch').onclick=()=>{if(S.started&&!S.ended)searchModal();else if(S.ended)toast('이미 할아버지의 시계를 찾았다.')};$('#bNote').onclick=()=>noteModal();$('#bDisc').onclick=()=>discModal();$('#bMenu').onclick=()=>menuModal();
 /* ================= START ================= */
 function intro(){const body=el(`<div class="story"><img class="por2" src="${IMG('grandpa')}" alt="할아버지">
